@@ -1,4 +1,8 @@
+package model.types
+
+import model.types.towerType
 import scalafx.scene.image.Image
+
 import java.io.FileInputStream
 
 

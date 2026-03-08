@@ -1,4 +1,7 @@
+package model.types
+
 import scalafx.scene.image.Image
+
 import java.io.FileInputStream
 
 
