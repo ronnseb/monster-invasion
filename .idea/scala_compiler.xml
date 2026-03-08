@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ScalaCompilerConfiguration">
+    <option name="separateProdTestSources" value="true" />
+    <profile name="sbt 1" modules="OS2TowerDefenseSR2026" />
+    <profile name="sbt 2" modules="OS2TowerDefenseSR2026.main,OS2TowerDefenseSR2026.test">
+      <parameters>
+        <parameter value="-Yno-deep-subtypes" />
+      </parameters>
+    </profile>
+  </component>
+</project>
