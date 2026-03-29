@@ -12,4 +12,5 @@ class Tower(id: Int, towertype: towerType, attacktype: attackType, coord: Cell)
 
   def getLocation = this.coord
   def getID = this.id
+  def getTowerType = this.towertype
 }

@@ -4,7 +4,7 @@ import main.Main.stage
 import scalafx.application.JFXApp3
 import scalafx.scene.Scene
 import scalafx.scene.canvas.{Canvas, GraphicsContext}
-import scalafx.scene.layout.{Pane, VBox}
+import scalafx.scene.layout.{GridPane, HBox, Pane, VBox}
 import scalafx.scene.paint.Color.*
 import scalafx.scene.shape.Rectangle
 import scalafx.geometry.Pos.{Center, CenterLeft}
@@ -18,8 +18,11 @@ import scalafx.scene.input.MouseEvent
 import javafx.scene.robot.Robot
 import scalafx.scene.paint.Color
 import scalafx.scene.text.Font
+import scala.collection.mutable.Buffer
 
 import java.io.FileInputStream
+import scala.collection.mutable
+import scala.language.postfixOps
 
 object Main extends JFXApp3:
 
@@ -30,42 +33,53 @@ object Main extends JFXApp3:
     val grid = game.grid
     game.fillGrid(grid)
     val width = 1200
-    val height = 800
+    val height = 700
     val cellSize = 50
-    var timer = 0
-
+    var towerToggle = false
 
     val canvas = new Canvas(width, height)
     val gc = canvas.graphicsContext2D
-    gc.setFill(White)
+    gc.setFill(Black)
     val chooseTowerButton = new Button("Choose Tower") {
       alignment = Pos.Center
 
     }
-    var towerToggle = false
-    val displayText = new TextArea("Ben") {
-      layoutX = 540
-      layoutY = 750
+
+    val displayText = new Label("") {
+      layoutX = 0
+      layoutY = 650
       font = Font.font(32)
+      textFill = Color.White
+      style = """
+        -fx-border-color: transparent transparent transparent red;
+        -fx-border-width: 0 0 0 5px;
+        -fx-padding: 0 0 0 10px;
+      """
     }
     var mouseX = 0.0
     var mouseY = 0.0
 
-
-
-    val topButton = new MenuButton("Place Tower") {
-      alignment = Pos.Center
-
+    val topMenu = new HBox {
+      spacing = 5
+      children = Seq(
+      new MenuButton("Place Tower") {
       items = List(
         new MenuItem("Damage Tower") {
           onAction = (e) =>
             displayText.text = s"${""}"
             towerToggle = true
-
-
         }
       )
+    },
+      new Button("Exit") {
+        onAction = (e) =>
+          sys.exit()
+      },
+      new Label(s"Balance: ${game.balance}")
+
+      )
     }
+
 
 
     def resetText() = displayText.text = ""
@@ -86,17 +100,24 @@ object Main extends JFXApp3:
       onMouseClicked = (e) => {
         if towerToggle then
           resetText()
-          game.placeAttackTower(getCell(mouseX,mouseY))
-          displayText.text = s"${game.currentTowers.head.getLocation.xPos}"
-          towerToggle = false
+          val cell = getCell(mouseX,mouseY)
+          if cell.placeable then
+            game.placeAttackTower(cell)
+            val tower = game.currentTowers.last
+            displayText.text = s"Placed Tower"
+            towerToggle = false
+
+          else
+            displayText.text = "This is not a placable cell"
 
 
 
 
     }
     }
+
     structure.children += canvas
-    structure.children += topButton
+    structure.children += topMenu
     structure.children += displayText
 
     val stage = new JFXApp3.PrimaryStage:
@@ -108,31 +129,48 @@ object Main extends JFXApp3:
 
 
 
-    def drawGrid(gc: GraphicsContext,grid: Array[Array[Cell]]) =
+    def drawGrid(gc: GraphicsContext) =
       val path = Image(FileInputStream("./sprites/tile_0025.png"))
       val placable = Image(FileInputStream("./sprites/tile_0000.png"))
 
-      for (x <- grid.indices; y <- grid(x).indices)
-        val cell = grid(x)(y)
-        val img = cell match {
-          case _: Placable => placable
-          case _: EnemyPath => path
-          case _ => placable
+      for (row <- game.grid.zip(game.map1).map( (c,s) => c.zip(s))) {
+        for((cell,id) <- row) {
+          val (x,y) = (cell.getPixelPos._1, cell.getPixelPos._2)
+
+
+          val img = Image(FileInputStream(helper.findTile(id)))
+          gc.drawImage(img, y, x, cellSize ,cellSize)
         }
-        gc.drawImage(img, cell.getPixelPos._1, cell.getPixelPos._2,50 ,50)
+      }
 
 
+    val toweranimationtimer = 50
+    var timer = 0
 
     val tick = AnimationTimer { a =>
       gc.clearRect(0,0,width,height)
-      drawGrid(gc,grid)
+      drawGrid(gc)
+      gc.fill = Color.Black
+      timer += 1
+
       game.currentTowers.foreach { tower =>
-        gc.fill = Color.White
-        gc.fillOval(tower.getLocation.xPos*cellSize,tower.getLocation.yPos*cellSize, 50,50)
+
+        gc.drawImage(
+        tower.getTowerType.idleSprites.head,
+        tower.getLocation.getPixelPos._1,
+        tower.getLocation.getPixelPos._2,
+        cellSize,cellSize )
 
 
+
+      }
+      if timer == toweranimationtimer then
+        game.currentTowers.foreach { tower =>
+        tower.getTowerType.idleRotaion()
+        }
+        timer = 0
     }
-    }
+
 
     tick.start()
 
@@ -144,4 +182,3 @@ object Main extends JFXApp3:
   end start
 
 end Main
-
