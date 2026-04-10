@@ -8,18 +8,19 @@ import scalafx.scene.layout.{GridPane, HBox, Pane, VBox}
 import scalafx.scene.paint.Color.*
 import scalafx.scene.shape.Rectangle
 import scalafx.geometry.Pos.{Center, CenterLeft}
-import scalafx.geometry.{Insets, Pos}
+import scalafx.geometry.{Insets, Pos, Rectangle2D}
 import model.Cell
 import model.types.{EnemyPath, Placable}
-import scalafx.scene.image.Image
-import scalafx.animation.AnimationTimer
+import scalafx.scene.image.{Image, ImageView}
+import scalafx.animation.{AnimationTimer, KeyFrame, Timeline}
 import scalafx.scene.control.{Button, ButtonBar, Label, MenuButton, MenuItem, TextArea}
 import scalafx.scene.input.MouseEvent
 import javafx.scene.robot.Robot
 import scalafx.scene.paint.Color
 import scalafx.scene.text.Font
-import scala.collection.mutable.Buffer
+import scalafx.util.Duration
 
+import scala.collection.mutable.Buffer
 import java.io.FileInputStream
 import scala.collection.mutable
 import scala.language.postfixOps
@@ -32,6 +33,7 @@ object Main extends JFXApp3:
 
     val grid = game.grid
     game.fillGrid(grid)
+
     val width = 1200
     val height = 700
     val cellSize = 50
@@ -94,25 +96,24 @@ object Main extends JFXApp3:
 
     val structure = new Pane {
       onMouseMoved = (e) => {
-        mouseX = e.getX
-        mouseY = e.getY
+         mouseX = e.getX
+         mouseY = e.getY
       }
       onMouseClicked = (e) => {
         if towerToggle then
           resetText()
+          displayText.text = s"$mouseX , $mouseY"
           val cell = getCell(mouseX,mouseY)
-          if cell.placeable then
+          if cell.placeable && !cell.occupied then
             game.placeAttackTower(cell)
             val tower = game.currentTowers.last
-            displayText.text = s"Placed Tower"
+            cell.occupied = true
+            displayText.text = s"Placed Tower!"
             towerToggle = false
-
+          else if cell.occupied then
+            displayText.text = "This cell is occupied!"
           else
-            displayText.text = "This is not a placable cell"
-
-
-
-
+            displayText.text = "This is not a placable cell!"
     }
     }
 
@@ -127,48 +128,42 @@ object Main extends JFXApp3:
         resizable = false
 
 
-
+    val archer = new Image(FileInputStream("./sprites/archer/ArcherIdleF/Side_idle.png"))
 
     def drawGrid(gc: GraphicsContext) =
-      val path = Image(FileInputStream("./sprites/tile_0025.png"))
-      val placable = Image(FileInputStream("./sprites/tile_0000.png"))
+      for x <- 0 until (game.columns) do // x value
+        for y <- 0 until (game.rows) do // y value
+          val cell: Cell = game.grid(x)(y)
+          val (xPixel,yPixel) = cell.getPixelPos
 
-      for (row <- game.grid.zip(game.map1).map( (c,s) => c.zip(s))) {
-        for((cell,id) <- row) {
-          val (x,y) = (cell.getPixelPos._1, cell.getPixelPos._2)
+          val img = Image(FileInputStream(helper.findTile(game.map1(x)(y))))
 
-
-          val img = Image(FileInputStream(helper.findTile(id)))
-          gc.drawImage(img, y, x, cellSize ,cellSize)
-        }
-      }
+          gc.drawImage(img, xPixel, yPixel, cellSize ,cellSize)
+    end drawGrid
 
 
-    val toweranimationtimer = 50
-    var timer = 0
+
+    var idleTimer = 0
 
     val tick = AnimationTimer { a =>
       gc.clearRect(0,0,width,height)
       drawGrid(gc)
       gc.fill = Color.Black
-      timer += 1
+
 
       game.currentTowers.foreach { tower =>
+        val sx = idleTimer * 48
+        val sy = 0
 
         gc.drawImage(
-        tower.getTowerType.idleSprites.head,
+        tower.getIdleSprite,sx,sy,
+        tower.getTowerType.spriteSize,tower.getTowerType.spriteSize,
         tower.getLocation.getPixelPos._1,
         tower.getLocation.getPixelPos._2,
-        cellSize,cellSize )
-
-
-
+        cellSize*2,cellSize*2 )
+        if a % 50 == 0 then
+          idleTimer = (idleTimer + 1) % tower.getTowerType.idleTotal
       }
-      if timer == toweranimationtimer then
-        game.currentTowers.foreach { tower =>
-        tower.getTowerType.idleRotaion()
-        }
-        timer = 0
     }
 
 

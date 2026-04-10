@@ -11,13 +11,10 @@ trait towerType {
 
   val baseDamage: Int
   val baseRange = 10
-  val idleSprites: Buffer[Image]
+  val idleSprite: Image
+  val idleTotal = 4
+  val spriteSize = 48
   
-  def idleRotaion() =
-      val l = idleSprites.length
-      for i <- 0 until l do
-        if i == l-1 then idleSprites(i) = idleSprites(0)
-        else idleSprites(i) = idleSprites(i+1)
 
 }
 

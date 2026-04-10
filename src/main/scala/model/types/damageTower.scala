@@ -9,8 +9,7 @@ import java.io.{File, FileInputStream}
 object damageTower extends towerType {
 
   override val baseDamage: Int = 10
-  val idleSpritesFiles = new File("./sprites/archer/ArcherIdleF").listFiles()
-  override val idleSprites = idleSpritesFiles.map( s => Image(FileInputStream(s))).toBuffer
+  val idleSprite = new Image(FileInputStream("./sprites/archer/ArcherIdleF/Side_idle.png"))
   
   
 }
