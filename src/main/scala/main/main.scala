@@ -9,8 +9,8 @@ import scalafx.scene.paint.Color.*
 import scalafx.scene.shape.Rectangle
 import scalafx.geometry.Pos.{Center, CenterLeft}
 import scalafx.geometry.{Insets, Pos, Rectangle2D}
-import model.Cell
-import model.types.{EnemyPath, Placable}
+import model.{Cell, Enemy}
+import model.types.{EnemyPath, Placable, slime}
 import scalafx.scene.image.{Image, ImageView}
 import scalafx.animation.{AnimationTimer, KeyFrame, Timeline}
 import scalafx.scene.control.{Button, ButtonBar, Label, MenuButton, MenuItem, TextArea}
@@ -24,6 +24,7 @@ import scala.collection.mutable.Buffer
 import java.io.FileInputStream
 import scala.collection.mutable
 import scala.language.postfixOps
+import scala.util.Random
 
 object Main extends JFXApp3:
 
@@ -34,9 +35,15 @@ object Main extends JFXApp3:
     val grid = game.grid
     game.fillGrid(grid)
 
-    val width = 1200
-    val height = 700
-    val cellSize = 50
+    game.spawnEnemyLeft(slime)
+    game.spawnEnemyLeft(slime)
+    game.spawnEnemyLeft(slime)
+
+
+
+    val cellSize = game.cellSize
+    val width = game.columns*cellSize
+    val height = game.rows*cellSize
     var towerToggle = false
 
     val canvas = new Canvas(width, height)
@@ -128,8 +135,6 @@ object Main extends JFXApp3:
         resizable = false
 
 
-    val archer = new Image(FileInputStream("./sprites/archer/ArcherIdleF/Side_idle.png"))
-
     def drawGrid(gc: GraphicsContext) =
       for x <- 0 until (game.columns) do // x value
         for y <- 0 until (game.rows) do // y value
@@ -141,32 +146,28 @@ object Main extends JFXApp3:
           gc.drawImage(img, xPixel, yPixel, cellSize ,cellSize)
     end drawGrid
 
-
-
     var idleTimer = 0
 
     val tick = AnimationTimer { a =>
       gc.clearRect(0,0,width,height)
       drawGrid(gc)
       gc.fill = Color.Black
-
-
       game.currentTowers.foreach { tower =>
-        val sx = idleTimer * 48
-        val sy = 0
-
-        gc.drawImage(
-        tower.getIdleSprite,sx,sy,
-        tower.getTowerType.spriteSize,tower.getTowerType.spriteSize,
-        tower.getLocation.getPixelPos._1,
-        tower.getLocation.getPixelPos._2,
-        cellSize*2,cellSize*2 )
-        if a % 50 == 0 then
-          idleTimer = (idleTimer + 1) % tower.getTowerType.idleTotal
+        if game.towerRadar(tower, game.currentEnemies).nonEmpty then
+          val attacking = game.towerRadar(tower, game.currentEnemies).last
+          game.fire(tower.getLocation.getPixelPos._1,tower.getLocation.getPixelPos._1,attacking.getLoc._1,attacking.getLoc._2)
+        tower.updateIdle(tower,gc, a)
+        //game.fire(tower.getLocation.xPos,tower.getLocation.yPos,
       }
+      game.currentEnemies.foreach{ enemy =>
+        enemy.move(gc,a)
+      }
+      game.currentProjectiles.foreach{ projectile =>
+        projectile.x += projectile.vx
+        projectile.y += projectile.vy
+        gc.drawImage(projectile.img,projectile.x.toInt,projectile.y.toInt)
     }
-
-
+    }
     tick.start()
 
 

@@ -1,14 +1,14 @@
 package main
 
 
-import model.types.{EnemyPath, Placable, attack, damageTower}
-import model.{Cell, Tower}
+import model.types.{EnemyPath, Placable, damageTower, enemyType, projectile}
+import model.{Cell, Enemy, Tower}
 import scalafx.application.JFXApp3
 import scalafx.scene.Scene
 import scalafx.scene.layout.Pane
 import scalafx.scene.paint.Color.*
 import scalafx.scene.shape.Rectangle
-
+import java.math
 import scala.util.Random
 import java.io.FileInputStream
 import scala.collection.mutable.Buffer
@@ -18,24 +18,52 @@ class Game {
   val rows = 14
   val columns = 24
   val grid = Array.ofDim[Cell](columns,rows)
+  var balance = 100
+  var round = 1
+  val cellSize = 50
+  val currentTowers = Buffer[Tower]()
+  val currentEnemies = Buffer[Enemy]()
+  val currentProjectiles = Buffer[projectile]()
 
 
 
   def placeAttackTower(cell: Cell) =
-    val tower = Tower(createUniqueID, damageTower, attack, cell)
+    val tower = Tower(createUniqueID, damageTower, cell)
     currentTowers += tower
 
+  def fire(TowerX: Int, TowerY: Int, enemyX: Double, enemyY: Double) =
+    val dx = enemyX - TowerX
+    val dy = enemyY - TowerY
+    val distance = Math.sqrt(Math.pow(dx,2.0) + Math.pow(dy,2.0))
+    val vx = (dx / distance) * 20.0
+    val vy = (dy / distance) * 20.0
+    currentProjectiles += projectile(TowerX, TowerY, vx, vy)
 
   def createUniqueID: Int =
     val id = Random.nextInt(100)
-    val allID = currentTowers.map(_.getID)
+    val allID = currentTowers.map(_.getID) ++ currentEnemies.map(_.getID)
     if allID.contains(id) then createUniqueID
     else id
 
+  def spawnEnemyLeft(enemytype: enemyType) =
+    val spawningCell = EnemyPath(-1, Random.between(7,9))
+    currentEnemies += Enemy(createUniqueID, enemytype, spawningCell)
 
-  var balance = 100
-  var round = 1
-  val currentTowers = Buffer[Tower]()
+  def towerRadar(tower: Tower, enemies: Buffer[Enemy]) =
+    val (botX, topX) =
+      (tower.getLocation.getPixelPos._1-cellSize*tower.currentRange,
+      tower.getLocation.getPixelPos._1+cellSize*tower.currentRange)
+    val (botY, topY) =
+      (tower.getLocation.getPixelPos._2-cellSize*tower.currentRange,
+      tower.getLocation.getPixelPos._2+cellSize*tower.currentRange)
+
+    val inReach = enemies.filter( e =>
+        val (ex,ey) = e.getLoc
+        ex >= botX && ex <= topX && ey >= botY && ey <= topY
+    )
+    inReach
+  end towerRadar
+
 
   //Map one values we transfer to tiles
   val placebleTiles   = Array('A','D','T','J')
