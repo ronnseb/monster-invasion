@@ -10,8 +10,8 @@ trait Cell {
   var occupied = false
   val placeable: Boolean
   
-  def getPixelPos: (Int,Int) =
-    (xPos*50,yPos*50)
+  def getPixelPos: (Double,Double) =
+    (xPos*50.0,yPos*50.0)
   
   def occupy(): Unit = occupied = true
 }

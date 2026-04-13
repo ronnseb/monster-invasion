@@ -5,9 +5,11 @@ import model.types.{EnemyPath, Placable, damageTower, enemyType, projectile}
 import model.{Cell, Enemy, Tower}
 import scalafx.application.JFXApp3
 import scalafx.scene.Scene
+import scalafx.scene.image.Image
 import scalafx.scene.layout.Pane
 import scalafx.scene.paint.Color.*
 import scalafx.scene.shape.Rectangle
+
 import java.math
 import scala.util.Random
 import java.io.FileInputStream
@@ -31,13 +33,18 @@ class Game {
     val tower = Tower(createUniqueID, damageTower, cell)
     currentTowers += tower
 
-  def fire(TowerX: Int, TowerY: Int, enemyX: Double, enemyY: Double) =
-    val dx = enemyX - TowerX
-    val dy = enemyY - TowerY
-    val distance = Math.sqrt(Math.pow(dx,2.0) + Math.pow(dy,2.0))
-    val vx = (dx / distance) * 20.0
-    val vy = (dy / distance) * 20.0
-    currentProjectiles += projectile(TowerX, TowerY, vx, vy)
+  def fire(tower: Tower, TowerX: Double, TowerY: Double, enemyX: Double, enemyY: Double, a: Long) =
+    //if tower.attackCooldown % tower.getTowerType.baseCooldown == 0 then
+    if tower.canFire(a) then
+      val dx = enemyX - (TowerX)
+      val dy = enemyY - (TowerY)
+      val distance = Math.sqrt(dx*dx + dy*dy)
+      val vx = (dx / distance) * 5.0
+      val vy = (dy / distance) * 5.0
+      tower.lastShot = a
+      currentProjectiles += projectile(TowerX, TowerY, vx, vy)
+//    else
+//      tower.attackCooldown += 1
 
   def createUniqueID: Int =
     val id = Random.nextInt(100)
@@ -59,14 +66,14 @@ class Game {
 
     val inReach = enemies.filter( e =>
         val (ex,ey) = e.getLoc
-        ex >= botX && ex <= topX && ey >= botY && ey <= topY
+        ex >= botX && ex <= topX && ey >= botY && ey <= topY && e.isAlive
     )
     inReach
   end towerRadar
 
 
   //Map one values we transfer to tiles
-  val placebleTiles   = Array('A','D','T','J')
+  val placebleTiles   = Array('A','D','T','J','E')
   val topToMiddleRoad = Array('A','A','A','A','A','A','A','A','A','A','C','B','B','D','A','A','A','A','A','A','A','A','A','A') // In map one we use this six times
   val middleRoadTop   = Array('E','E','E','E','E','E','E','E','E','E','F','B','B','G','E','E','E','E','E','E','T','A','A','A') // Used once
   val middleRoad      = Array('B','B','B','B','B','B','B','B','B','B','B','B','B','B','B','B','B','B','B','B','D','A','A','A') // Used twice
@@ -98,6 +105,8 @@ class Game {
             grid(x)(y) = EnemyPath(x,y)
 }
 object helper:
+
+
   def findTile(id: Char) = id match {
     case 'A' => "./sprites/map1/grassTile.png"
     case 'C' => "./sprites/map1/leftRoad.png"
@@ -110,4 +119,7 @@ object helper:
     case 'H' => "./sprites/map1/turnBottom.png"
     case 'T' => "./sprites/map1/leftDot.png"
           }
+  val tileadresses = Array('A','C','B','D','E','F','G','J','H','T').map(findTile(_))
+
+  val tileCache: Map[String, Image] = tileadresses.map( t => t -> new Image(FileInputStream(t))).toMap // The tiles are cached to improve performance
 

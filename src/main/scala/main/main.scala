@@ -36,8 +36,6 @@ object Main extends JFXApp3:
     game.fillGrid(grid)
 
     game.spawnEnemyLeft(slime)
-    game.spawnEnemyLeft(slime)
-    game.spawnEnemyLeft(slime)
 
 
 
@@ -135,37 +133,55 @@ object Main extends JFXApp3:
         resizable = false
 
 
-    def drawGrid(gc: GraphicsContext) =
+    def drawGrid() =
       for x <- 0 until (game.columns) do // x value
         for y <- 0 until (game.rows) do // y value
           val cell: Cell = game.grid(x)(y)
           val (xPixel,yPixel) = cell.getPixelPos
 
-          val img = Image(FileInputStream(helper.findTile(game.map1(x)(y))))
+          val path = helper.findTile(game.map1(x)(y))
+          val img = helper.tileCache(path)
 
           gc.drawImage(img, xPixel, yPixel, cellSize ,cellSize)
+      canvas.snapshot(null,null)
     end drawGrid
 
     var idleTimer = 0
+    val staticBackground = drawGrid()
 
     val tick = AnimationTimer { a =>
+
       gc.clearRect(0,0,width,height)
-      drawGrid(gc)
+      gc.drawImage(staticBackground,0,0)
       gc.fill = Color.Black
       game.currentTowers.foreach { tower =>
+
         if game.towerRadar(tower, game.currentEnemies).nonEmpty then
           val attacking = game.towerRadar(tower, game.currentEnemies).last
-          game.fire(tower.getLocation.getPixelPos._1,tower.getLocation.getPixelPos._1,attacking.getLoc._1,attacking.getLoc._2)
+          game.fire(tower, tower.getcenter._1,tower.getcenter._2,attacking.getLoc._1,attacking.getLoc._2, a)
         tower.updateIdle(tower,gc, a)
-        //game.fire(tower.getLocation.xPos,tower.getLocation.yPos,
+
       }
-      game.currentEnemies.foreach{ enemy =>
+      game.currentEnemies.filter(_.isAlive).foreach{ enemy =>
         enemy.move(gc,a)
       }
       game.currentProjectiles.foreach{ projectile =>
-        projectile.x += projectile.vx
-        projectile.y += projectile.vy
-        gc.drawImage(projectile.img,projectile.x.toInt,projectile.y.toInt)
+        val hits = game.currentEnemies.filter(e =>
+          val (ex, ey) = e.getLoc
+          ex >= projectile.x - 8 && ex <= projectile.x + 8 && ey >= projectile.y - 8 && ey <= projectile.y + 8 && e.isAlive)
+        if hits.nonEmpty then
+
+          hits.foreach( e => e.takeDamage(projectile))
+          projectile.x = 6500
+          projectile.y = 6500
+        else
+          gc.save()
+          projectile.update()
+          gc.translate(projectile.x,projectile.y)
+          gc.rotate(projectile.getAngle)
+          gc.drawImage(projectile.img,0,0,3*2,14*2)
+          gc.restore()
+
     }
     }
     tick.start()
