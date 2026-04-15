@@ -40,7 +40,10 @@ class Enemy(id: Int, enemytype: enemyType, start: Cell) {
       currentLocation._1-offset, currentLocation._2-offset,               // Where to draw on map
       resize, resize)                                   // Size of enemy (Scale is 2.0) // 20,19,18
 
-    if this.getCellpos(currentLocation)._1.toInt == Random.between(18,20) then goingDown = true
+    if this.getCellpos(currentLocation)._1.toInt == Random.between(18,20) || 
+    this.getCellpos(currentLocation)._2.toInt == -1 then goingDown = true
+    
+    if this.getCellpos(currentLocation)._2.toInt == Random.between(7,9) && this.getCellpos(currentLocation)._1.toInt < 16 then goingDown = false
 
     if goingDown then
       currentLocation = (currentLocation._1, currentLocation._2 + this.enemytype.baseSpeed)
@@ -50,6 +53,7 @@ class Enemy(id: Int, enemytype: enemyType, start: Cell) {
   }
   def getHealth = this.currentHealth
   def isAlive = this.getHealth > 0
+  def getType = this.enemytype
 
   def takeDamage(p: projectile) =
     this.currentHealth = this.currentHealth - p.getDamage

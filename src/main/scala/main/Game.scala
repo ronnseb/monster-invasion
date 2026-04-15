@@ -1,7 +1,7 @@
 package main
 
 
-import model.types.{EnemyPath, Placable, damageTower, enemyType, projectile}
+import model.types.{EnemyPath, Placable, damageTower, enemyType, projectile, slime}
 import model.{Cell, Enemy, Tower}
 import scalafx.application.JFXApp3
 import scalafx.scene.Scene
@@ -13,38 +13,45 @@ import scalafx.scene.shape.Rectangle
 import java.math
 import scala.util.Random
 import java.io.FileInputStream
-import scala.collection.mutable.Buffer
+import scala.collection.mutable
+import scala.collection.mutable.{Buffer, Queue}
 
 class Game {
 
   val rows = 14
   val columns = 24
   val grid = Array.ofDim[Cell](columns,rows)
-  var balance = 100
-  var round = 1
+  private var balance = 100
+  private var health = 100
+  private var round = 0
   val cellSize = 50
   val currentTowers = Buffer[Tower]()
   val currentEnemies = Buffer[Enemy]()
   val currentProjectiles = Buffer[projectile]()
+  val roundEnemies = Queue[enemyType]()
+  private var enemySpawnRate = 2000_000_000L
+  private var lastSpawned = 0L
 
 
+  def getHealth = this.health
+  def getBalance = this.balance
+  def getSpawnrate = this.enemySpawnRate
+  def getRound = this.round
 
   def placeAttackTower(cell: Cell) =
+    this.balance = balance - 25
     val tower = Tower(createUniqueID, damageTower, cell)
     currentTowers += tower
 
   def fire(tower: Tower, TowerX: Double, TowerY: Double, enemyX: Double, enemyY: Double, a: Long) =
-    //if tower.attackCooldown % tower.getTowerType.baseCooldown == 0 then
     if tower.canFire(a) then
       val dx = enemyX - (TowerX)
       val dy = enemyY - (TowerY)
       val distance = Math.sqrt(dx*dx + dy*dy)
-      val vx = (dx / distance) * 5.0
-      val vy = (dy / distance) * 5.0
+      val vx = (dx / distance) * 8.0
+      val vy = (dy / distance) * 8.0
       tower.lastShot = a
       currentProjectiles += projectile(TowerX, TowerY, vx, vy)
-//    else
-//      tower.attackCooldown += 1
 
   def createUniqueID: Int =
     val id = Random.nextInt(100)
@@ -52,8 +59,14 @@ class Game {
     if allID.contains(id) then createUniqueID
     else id
 
-  def spawnEnemyLeft(enemytype: enemyType) =
+  def spawnEnemyLeft(enemytype: enemyType, time: Long) =
+    lastSpawned = time
     val spawningCell = EnemyPath(-1, Random.between(7,9))
+    currentEnemies += Enemy(createUniqueID, enemytype, spawningCell)
+
+  def spawnEnemytop(enemytype: enemyType, time: Long) =
+    lastSpawned = time
+    val spawningCell = EnemyPath(Random.between(11,13), -1)
     currentEnemies += Enemy(createUniqueID, enemytype, spawningCell)
 
   def towerRadar(tower: Tower, enemies: Buffer[Enemy]) =
@@ -70,6 +83,22 @@ class Game {
     )
     inReach
   end towerRadar
+
+  def takeDamage() = this.health -= 5
+
+  def canSpawn(time: Long) =
+    (time-lastSpawned) >= enemySpawnRate
+
+  def increaseSpawnrate() = this.enemySpawnRate = this.enemySpawnRate * 0.9.toLong
+
+  def nextRound() =
+    this.round += 1
+    //this.increaseSpawnrate()
+    val slimes = 5 * this.round
+    for i <- 1 to slimes do
+      roundEnemies.enqueue(slime)
+
+
 
 
   //Map one values we transfer to tiles
@@ -106,7 +135,11 @@ class Game {
 }
 object helper:
 
-
+  def timer(time: Long, timer: Long, lastTime: Long) =
+    (time-lastTime) >= timer
+  
+  
+  
   def findTile(id: Char) = id match {
     case 'A' => "./sprites/map1/grassTile.png"
     case 'C' => "./sprites/map1/leftRoad.png"

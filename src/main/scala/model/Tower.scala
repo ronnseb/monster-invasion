@@ -27,8 +27,9 @@ class Tower(id: Int, towertype: towerType, coord: Cell)
     (time-lastShot) >= attackCooldown
   
   private var idleTimer = 0
+
   def updateIdle(tower: Tower, gc: GraphicsContext, a: Long) =
-        val sx = idleTimer * this.towertype.spriteSize 
+        val sx = idleTimer * this.towertype.spriteSize
         val sy = 0                                    // Doesn't move vertically
         val resize = this.towertype.spriteSize*2
         val offset = (resize-this.towertype.spriteSize)/2
