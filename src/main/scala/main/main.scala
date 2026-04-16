@@ -9,8 +9,8 @@ import scalafx.scene.paint.Color.*
 import scalafx.scene.shape.Rectangle
 import scalafx.geometry.Pos.{Center, CenterLeft}
 import scalafx.geometry.{Insets, Pos, Rectangle2D}
-import model.{Cell, Enemy}
-import model.types.{EnemyPath, Placable, slime}
+import model.{Cell, Enemy, Tower}
+import model.types.{EnemyPath, Placable, damageTower, slime}
 import scalafx.scene.image.{Image, ImageView}
 import scalafx.animation.{AnimationTimer, KeyFrame, Timeline}
 import scalafx.scene.control.{Button, ButtonBar, Label, Menu, MenuBar, MenuButton, MenuItem, SeparatorMenuItem, TextArea}
@@ -20,7 +20,7 @@ import scalafx.Includes.eventClosureWrapperWithParam
 import scalafx.scene.paint.Color
 import scalafx.scene.text.Font
 import scalafx.util.Duration
-import scalafx.Includes._
+import scalafx.Includes.*
 
 import scala.collection.mutable.Buffer
 import java.io.FileInputStream
@@ -42,11 +42,13 @@ object Main extends JFXApp3:
     val height = game.rows*cellSize
     var pause = false
     var towerToggle = false
+    var towerSelected = false
     var spawningLeft = true
     var mouseX = 0.0
     var mouseY = 0.0
     val textReset = 9000_000_000L
     var lastReset = 0L
+    var selectedTower = Tower(123, damageTower, Placable(0,0))
 
     val canvas = new Canvas(width, height)
     val gc = canvas.graphicsContext2D
@@ -67,8 +69,11 @@ object Main extends JFXApp3:
     }
     val roundButton = new Button("Start Game") {
         onAction = (e) =>
-          if game.currentEnemies.isEmpty then game.nextRound()
-          else displayText.text = "This Round isn't over yet"}
+          if !game.currentEnemies.exists(_.isAlive) then
+            game.currentEnemies.clear()
+            game.nextRound()
+            displayText.text = s"Round ${game.getRound} starting!"
+          else displayText.text = "This Round isn't over yet!"}
     val attackTower = new MenuItem("Damage Tower") {
           onAction = (e) =>
             displayText.text = s"${""}"
@@ -79,7 +84,9 @@ object Main extends JFXApp3:
     }
     val removeTower = new Button("Remove Tower") {
         onAction = (e) =>
-          sys.exit()
+          if towerSelected then
+            game.removeTower(selectedTower)
+            towerSelected = false
       }
 
 
@@ -157,6 +164,12 @@ object Main extends JFXApp3:
             displayText.text = "This cell is occupied!"
           else
             displayText.text = "This is not a placable cell!"
+        if getCell(mouseX,mouseY).occupied then
+          val cell = getCell(mouseX,mouseY)
+          selectedTower = game.currentTowers.filter(_.getLocation == cell).head
+          towerSelected = true
+        if towerSelected && !getCell(mouseX,mouseY).occupied then
+          towerSelected = false
     }
     }
 
@@ -237,6 +250,9 @@ object Main extends JFXApp3:
         if helper.timer(a, textReset, lastReset) then
           resetText()
           lastReset = a
+
+        if towerSelected then
+          selectedTower.drawRadius(selectedTower,gc)
 
       else
         game.currentTowers.foreach { tower =>

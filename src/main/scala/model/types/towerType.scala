@@ -10,7 +10,7 @@ import scala.collection.mutable.Buffer
 trait towerType {
 
   val baseDamage: Int
-  val baseRange = 5
+  val baseRange = 3
   val baseCooldown = 25
   val idleSprite: Image
   val idleTotal = 4

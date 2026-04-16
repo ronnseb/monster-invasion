@@ -23,7 +23,7 @@ class Enemy(id: Int, enemytype: enemyType, start: Cell) {
   def animation(a: Long) =
     val sx = timer * this.enemytype.spriteSize
     val sy = 0
-    if a % 500 == 0 then                                  // Every 50 ticks the a new part of the sheet is shown
+    if a % 600 == 0 then                                  // Every 50 ticks the a new part of the sheet is shown
       timer = (timer + 1) % this.enemytype.animationTotal
     (sx,sy)
 

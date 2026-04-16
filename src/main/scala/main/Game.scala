@@ -1,7 +1,7 @@
 package main
 
 
-import model.types.{EnemyPath, Placable, damageTower, enemyType, projectile, slime}
+import model.types.{EnemyPath, Placable, damageTower, enemyType, ghost, kingSlime, projectile, slime}
 import model.{Cell, Enemy, Tower}
 import scalafx.application.JFXApp3
 import scalafx.scene.Scene
@@ -42,14 +42,19 @@ class Game {
     this.balance = balance - 25
     val tower = Tower(createUniqueID, damageTower, cell)
     currentTowers += tower
+    
+  def removeTower(tower: Tower) =
+    this.balance = balance - 10
+    val idx = this.currentTowers.map(_.getID).indexOf(tower.getID)
+    this.currentTowers.remove(idx)
 
   def fire(tower: Tower, TowerX: Double, TowerY: Double, enemyX: Double, enemyY: Double, a: Long) =
     if tower.canFire(a) then
       val dx = enemyX - (TowerX)
       val dy = enemyY - (TowerY)
       val distance = Math.sqrt(dx*dx + dy*dy)
-      val vx = (dx / distance) * 8.0
-      val vy = (dy / distance) * 8.0
+      val vx = (dx / distance) * 12.0
+      val vy = (dy / distance) * 12.0
       tower.lastShot = a
       currentProjectiles += projectile(TowerX, TowerY, vx, vy)
 
@@ -94,10 +99,15 @@ class Game {
   def nextRound() =
     this.round += 1
     //this.increaseSpawnrate()
-    val slimes = 5 * this.round
+    val slimes = (2.5 * this.round).toInt
+    val kingSlimes = if round % 5 == 0 then round/5 else 0
+    val ghosts = if round % 3 == 0 then (round/3)*2 else 0
     for i <- 1 to slimes do
       roundEnemies.enqueue(slime)
-
+    for i <- 1 to kingSlimes do
+      roundEnemies.enqueue(kingSlime)
+    for i <- 1 to ghosts do
+      roundEnemies.enqueue(ghost)
 
 
 
@@ -137,9 +147,9 @@ object helper:
 
   def timer(time: Long, timer: Long, lastTime: Long) =
     (time-lastTime) >= timer
-  
-  
-  
+
+
+
   def findTile(id: Char) = id match {
     case 'A' => "./sprites/map1/grassTile.png"
     case 'C' => "./sprites/map1/leftRoad.png"
