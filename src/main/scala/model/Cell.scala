@@ -1,5 +1,6 @@
 package model
 
+import main.helper.cellSize
 import scalafx.scene.image.Image
 
 trait Cell {
@@ -11,7 +12,9 @@ trait Cell {
   val placeable: Boolean
   
   def getPixelPos: (Double,Double) =
-    (xPos*50.0,yPos*50.0)
+    (xPos*cellSize,yPos*cellSize)
+  
+  def getCenter = (getPixelPos._1+(cellSize/2.0),getPixelPos._2+(cellSize/2.0))
   
   def occupy(): Unit = occupied = true
 }

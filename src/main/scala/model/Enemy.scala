@@ -28,9 +28,9 @@ class Enemy(id: Int, enemytype: enemyType, start: Cell) {
     (sx,sy)
 
   val resize = this.enemytype.spriteSize*2
-  val offset = (resize-this.enemytype.spriteSize)/2
+  val offset = (2*this.enemytype.spriteSize)/2
 
-  def move(gc: GraphicsContext, a: Long): Unit = {
+  def move(gc: GraphicsContext, a: Long, slowed: Double): Unit = {
     drawHealthBar(gc)
     val currentState = animation(a)
     gc.drawImage(
@@ -43,19 +43,20 @@ class Enemy(id: Int, enemytype: enemyType, start: Cell) {
     if this.getCellpos(currentLocation)._1.toInt == Random.between(18,20) || 
     this.getCellpos(currentLocation)._2.toInt == -1 then goingDown = true
     
-    if this.getCellpos(currentLocation)._2.toInt == Random.between(7,9) && this.getCellpos(currentLocation)._1.toInt < 16 then goingDown = false
+    if this.getCellpos(currentLocation)._2.toInt == Random.between(7,9) 
+      && this.getCellpos(currentLocation)._1.toInt < 16 then goingDown = false
 
     if goingDown then
-      currentLocation = (currentLocation._1, currentLocation._2 + this.enemytype.baseSpeed)
+      currentLocation = (currentLocation._1, currentLocation._2 + this.enemytype.baseSpeed*slowed)
     else
-      currentLocation = (currentLocation._1 + this.enemytype.baseSpeed, currentLocation._2) // Update location with enemyspeed
+      currentLocation = (currentLocation._1 + this.enemytype.baseSpeed * slowed, currentLocation._2) // Update location with enemyspeed
 
   }
   def getHealth = this.currentHealth
   def isAlive = this.getHealth > 0
   def getType = this.enemytype
 
-  def takeDamage(p: projectile) =
+  def takeDamage(p: attackType) =
     this.currentHealth = this.currentHealth - p.getDamage
 
 

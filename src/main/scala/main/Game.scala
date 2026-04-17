@@ -1,11 +1,11 @@
 package main
 
 
-import model.types.{EnemyPath, Placable, damageTower, enemyType, ghost, kingSlime, projectile, slime}
+import model.types.{EnemyPath, Placable, arrow, attackType, cloud, damageTower, enemyType, ghost, kingSlime, slime, slownessTower}
 import model.{Cell, Enemy, Tower}
 import scalafx.application.JFXApp3
 import scalafx.scene.Scene
-import scalafx.scene.image.Image
+import scalafx.scene.image.{Image, WritableImage}
 import scalafx.scene.layout.Pane
 import scalafx.scene.paint.Color.*
 import scalafx.scene.shape.Rectangle
@@ -27,7 +27,8 @@ class Game {
   val cellSize = 50
   val currentTowers = Buffer[Tower]()
   val currentEnemies = Buffer[Enemy]()
-  val currentProjectiles = Buffer[projectile]()
+  val currentProjectiles = Buffer[attackType]()
+  val currentClouds = Buffer[cloud]()
   val roundEnemies = Queue[enemyType]()
   private var enemySpawnRate = 2000_000_000L
   private var lastSpawned = 0L
@@ -38,25 +39,16 @@ class Game {
   def getSpawnrate = this.enemySpawnRate
   def getRound = this.round
 
-  def placeAttackTower(cell: Cell) =
+  def placeTower(cell: Cell, c: Char) =
+    val towerType = helper.getType(c)
     this.balance = balance - 25
-    val tower = Tower(createUniqueID, damageTower, cell)
+    val tower = Tower(createUniqueID, towerType, cell)
     currentTowers += tower
     
   def removeTower(tower: Tower) =
     this.balance = balance - 10
     val idx = this.currentTowers.map(_.getID).indexOf(tower.getID)
     this.currentTowers.remove(idx)
-
-  def fire(tower: Tower, TowerX: Double, TowerY: Double, enemyX: Double, enemyY: Double, a: Long) =
-    if tower.canFire(a) then
-      val dx = enemyX - (TowerX)
-      val dy = enemyY - (TowerY)
-      val distance = Math.sqrt(dx*dx + dy*dy)
-      val vx = (dx / distance) * 12.0
-      val vy = (dy / distance) * 12.0
-      tower.lastShot = a
-      currentProjectiles += projectile(TowerX, TowerY, vx, vy)
 
   def createUniqueID: Int =
     val id = Random.nextInt(100)
@@ -73,21 +65,6 @@ class Game {
     lastSpawned = time
     val spawningCell = EnemyPath(Random.between(11,13), -1)
     currentEnemies += Enemy(createUniqueID, enemytype, spawningCell)
-
-  def towerRadar(tower: Tower, enemies: Buffer[Enemy]) =
-    val (botX, topX) =
-      (tower.getLocation.getPixelPos._1-cellSize*tower.currentRange,
-      tower.getLocation.getPixelPos._1+cellSize*tower.currentRange)
-    val (botY, topY) =
-      (tower.getLocation.getPixelPos._2-cellSize*tower.currentRange,
-      tower.getLocation.getPixelPos._2+cellSize*tower.currentRange)
-
-    val inReach = enemies.filter( e =>
-        val (ex,ey) = e.getLoc
-        ex >= botX && ex <= topX && ey >= botY && ey <= topY && e.isAlive
-    )
-    inReach
-  end towerRadar
 
   def takeDamage() = this.health -= 5
 
@@ -145,10 +122,21 @@ class Game {
 }
 object helper:
 
+  //Constants
+  val cellSize = 50.0
+
+  def getType(c: Char) = c match {
+    case 'A' => damageTower
+    case 'S' => slownessTower
+  }
+
   def timer(time: Long, timer: Long, lastTime: Long) =
     (time-lastTime) >= timer
 
-
+  def getCell(x: Double, y: Double, grid: Array[Array[Cell]]) =
+      val column = (x/cellSize).toInt
+      val row = (y/cellSize).toInt
+      grid.flatten.filter( c => (c.xPos == column) && (c.yPos == row)).head
 
   def findTile(id: Char) = id match {
     case 'A' => "./sprites/map1/grassTile.png"
