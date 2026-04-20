@@ -11,6 +11,7 @@ scalacOptions += "-Yno-deep-subtypes"
 
 
 libraryDependencies += "org.scalafx" %% "scalafx" % "21.0.0-R32"
+libraryDependencies += "com.lihaoyi" %% "upickle" % "3.1.0"
 
 val javaFXVersion = "21.0.1"
 

@@ -40,32 +40,41 @@ case class arrow(var x: Double, var y: Double, vx: Double, vy: Double, level: In
   val img = Image(FileInputStream("./sprites/towers/archer/arrow.png"))
   val pX = img.width.toInt * 2
   val pY = img.height.toInt * 2
-  override val currentDamage = this.baseDamage + this.baseDamage* level * 0.25 + this.baseDamage*buff 
+  override val currentDamage = this.baseDamage + this.baseDamage* level * 0.25 + this.baseDamage*buff
 
 
 }
 
 case class spell(var x: Double, var y: Double, vx: Double, vy: Double, level: Int, buff: Double) extends attackType {
 
-  val img = Image(FileInputStream("./sprites/towers/wizard/greenSpell.png"))
+  val img = level match {
+    case 1 => Image(FileInputStream("./sprites/towers/wizard/greenSpell.png"))
+    case 2 => Image(FileInputStream("./sprites/towers/wizard/purpleSpell.png"))
+    case 3 => Image(FileInputStream("./sprites/towers/wizard/redSpell.png"))
+  }
   val pX = img.width.toInt/12
   val pY = img.height.toInt/12
-  override val baseDamage: Double = 0.0 + (level-1)*10
-  override val currentDamage  = this.baseDamage + this.baseDamage* level * 0.25
+  override val baseDamage: Double = math.max(0.0,(level-2)*15.0)
+  override val currentDamage  = this.baseDamage
 
   override def createCloud(x: Double, y: Double, clouds: Buffer[cloud], a: Long) =
-    clouds += cloud(x,y,a)
+    clouds += cloud(x,y,a,level)
 
 }
 
-case class cloud(x: Double,y: Double, time: Long) {
-    val cloudRadius = 2
+case class cloud(x: Double,y: Double, time: Long, level: Int) {
+    val damage = (level-1)*0.1
+    val cloudRadius = 2 + 2*(1-level)*0.2
     val slowness = 0.6
-    val activeTime = 10_000_000_000L
+    val activeTime = 10_000_000_000L + 10_000_000_000L*(1-level)*0.2
     val range = new Circle {
       radius = cloudRadius*cellSize
 
-      fill = Color.rgb(0,255,0,0.1)
+      fill = level match {
+        case 1 => Color.rgb(0,255,0,0.1)
+        case 2 => Color.rgb(128,0,128,0.1)
+        case 3 => Color.rgb(255,165,0,0.1)
+      }
     }
     val params = new SnapshotParameters()
     params.fill = Color.Transparent

@@ -1,7 +1,10 @@
 package main
 
 
-import model.types.{EnemyPath, Placable, arrow, attackType, buffTower, cloud, damageTower, enemyType, ghost, kingSlime, slime, slownessTower}
+import upickle.default.{Reader, read}
+
+import scala.io.Source
+import model.types.{EnemyPath, EnemyTypeData, Placable, TowerTypeData, arrow, attackType, buffTower, cloud, damageTower, slownessTower}
 import model.{Cell, Enemy, Tower}
 import scalafx.application.JFXApp3
 import scalafx.scene.Scene
@@ -9,6 +12,7 @@ import scalafx.scene.image.{Image, WritableImage}
 import scalafx.scene.layout.Pane
 import scalafx.scene.paint.Color.*
 import scalafx.scene.shape.Rectangle
+import upickle.default.ReadWriter.join
 
 import java.math
 import scala.util.Random
@@ -26,18 +30,17 @@ class Game {
   val rows = 14
   val columns = 24
   val grid = Array.ofDim[Cell](columns,rows)
-  private var balance = 100
-  private var health = 100
-  private var round = 0
   val cellSize = 50
   val currentTowers = Buffer[Tower]()
   val currentEnemies = Buffer[Enemy]()
   val currentProjectiles = Buffer[attackType]()
   val currentClouds = Buffer[cloud]()
-  val roundEnemies = Queue[enemyType]()
+  val roundEnemies = Queue[String]()
   private var enemySpawnRate = 2000_000_000L
   private var lastSpawned = 0L
-
+  private var balance = 1000
+  private var health = 100
+  private var round = 0
 
   def getHealth = this.health
   def getBalance = this.balance
@@ -46,21 +49,23 @@ class Game {
 
   def placeTower(cell: Cell, c: Char) =
     val towerType = helper.getType(c)
-    val tower = Tower(createUniqueID, towerType, cell)
-    this.balance -= towerType.values(1)
+    val data = DataLoader.getTowerData(towerType.getClass.getSimpleName.replace("$",""))
+    val tower = Tower(createUniqueID, towerType, data, cell)
+    this.balance -= data.values("1")
     currentTowers += tower
     towerType.buffTowers(currentTowers, 1, cell)
+    println(tower.getRange)
     
   def removeTower(tower: Tower) =
-    this.balance += tower.getTowerType.values(1)/2
+    this.balance += tower.getData.values("1")/2
     val idx = this.currentTowers.map(_.getID).indexOf(tower.getID)
     this.currentTowers.remove(idx)
 
   def upgradeTower(tower: Tower) =
-    if tower.getLevel < 3 && tower.getTowerType.values(tower.getLevel+1) <= this.balance then
+    if tower.getLevel < 3 && tower.getData.values((tower.getLevel+1).toString) <= this.balance then
       tower.upgrade()
       tower.getTowerType.buffTowers(currentTowers, tower.getLevel, tower.getLocation)
-      this.balance -= tower.getTowerType.values(tower.getLevel)
+      this.balance -= tower.getData.values(tower.getLevel.toString)
 
   def createUniqueID: Int =
     val id = Random.nextInt(100)
@@ -68,15 +73,17 @@ class Game {
     if allID.contains(id) then createUniqueID
     else id
 
-  def spawnEnemyLeft(enemytype: enemyType, time: Long) =
+  def spawnEnemyLeft(enemytype: String, time: Long) =
     lastSpawned = time
+    val data = DataLoader.getEnemyData(enemytype)
     val spawningCell = EnemyPath(-1, Random.between(7,9))
-    currentEnemies += Enemy(createUniqueID, enemytype, spawningCell)
+    currentEnemies += Enemy(createUniqueID, data, spawningCell)
 
-  def spawnEnemytop(enemytype: enemyType, time: Long) =
+  def spawnEnemytop(enemytype: String, time: Long) =
     lastSpawned = time
+    val data = DataLoader.getEnemyData(enemytype)
     val spawningCell = EnemyPath(Random.between(11,13), -1)
-    currentEnemies += Enemy(createUniqueID, enemytype, spawningCell)
+    currentEnemies += Enemy(createUniqueID, data, spawningCell)
 
   def takeDamage() = this.health -= 5
 
@@ -93,13 +100,11 @@ class Game {
     val kingSlimes = if round % 5 == 0 then round/5 else 0
     val ghosts = if round % 3 == 0 then (round/3)*2 else 0
     for i <- 1 to slimes do
-      roundEnemies.enqueue(slime)
+      roundEnemies.enqueue("slime")
     for i <- 1 to kingSlimes do
-      roundEnemies.enqueue(kingSlime)
+      roundEnemies.enqueue("kingSlime")
     for i <- 1 to ghosts do
-      roundEnemies.enqueue(ghost)
-
-
+      roundEnemies.enqueue("ghost")
 
   //Map one values we transfer to tiles
   val placebleTiles   = Array('A','D','T','J','E','C','T','G','F')
@@ -133,6 +138,10 @@ class Game {
           else 
             grid(x)(y) = EnemyPath(x,y)
 }
+
+  def initTower() =
+    val json = Source.fromFile("src/data/towertype.json").mkString
+
 object helper:
 
   //Constants
@@ -167,3 +176,25 @@ object helper:
   val tileadresses = Array('A','C','B','D','E','F','G','J','H','T').map(findTile(_))
 // The tiles are cached to improve performance
   val tileCache: Map[String, Image] = tileadresses.map( t => t -> new Image(FileInputStream(t))).toMap
+
+object DataLoader {
+  private var towerDataMap: Map[String, TowerTypeData] = Map()
+  private var enemyDataMap: Map[String, EnemyTypeData] = Map()
+
+  def getTowerData = this.towerDataMap
+  def getEnemyData = this.enemyDataMap
+  val towerRegistry = Map(
+    "damageTower" -> damageTower,
+    "slownessTower" -> slownessTower,
+    "buffTower" -> buffTower
+  )
+
+
+  def initTower() =
+    val json = Source.fromFile("src/data/towertype.json").mkString
+    towerDataMap = read[List[TowerTypeData]](json).map( t => t.typeName -> t).toMap
+
+  def initEnemy() =
+    val json = Source.fromFile("src/data/enemytype.json").mkString
+    enemyDataMap = read[List[EnemyTypeData]](json).map( t => t.typeName -> t).toMap
+}

@@ -10,7 +10,7 @@ import scalafx.scene.shape.Rectangle
 import scalafx.geometry.Pos.{Center, CenterLeft}
 import scalafx.geometry.{Insets, Pos, Rectangle2D}
 import model.{Cell, Enemy, Tower}
-import model.types.{EnemyPath, Placable, damageTower, slime, slownessTower}
+import model.types.{EnemyPath, Placable, damageTower, slownessTower}
 import scalafx.scene.image.{Image, ImageView}
 import scalafx.animation.{AnimationTimer, KeyFrame, Timeline}
 import scalafx.scene.control.{Alert, Button, ButtonBar, Label, Menu, MenuBar, MenuButton, MenuItem, SeparatorMenuItem, TextArea, TextField, Tooltip}
@@ -134,7 +134,7 @@ object Main extends JFXApp3:
     val topText = new Text {
       text =
         if hasLost then s"You lost! You survived ${game.getRound} rounds"
-        else s"Congratulations, You Won! You survived ${game.getRound} rounds"
+        else s"Congratulations, You Won! You survived ${game.getRound-1} rounds"
       font = new Font("System",35)
       fill = Color.White
       stroke = Color.Black
@@ -164,20 +164,21 @@ object Main extends JFXApp3:
 
 
   def startGame(): Unit =
+    DataLoader.initTower()
+    DataLoader.initEnemy()
 
     val grid = game.grid
     game.fillGrid(grid)
 
     var pause = false
-    var towerToggle = false
     var towerSelected = false
-    var placingTower = 'A'
     var spawningLeft = true
     var mouseX = 0.0
     var mouseY = 0.0
     val textReset = 9000_000_000L
     var lastReset = 0L
-    var selectedTower = Tower(123, damageTower, Placable(0,0))
+    var selectedTower: Option[Tower] = None
+    var placingTower: Option[Char] = None
 
     val canvas = new Canvas(width, height)
     val gc = canvas.graphicsContext2D
@@ -200,40 +201,44 @@ object Main extends JFXApp3:
 
     val attackTower = new MenuItem("Archer - 25") {
           onAction = (e) =>
-            placingTower = 'A'
-            towerToggle = true
+            placingTower = Some('A')
     }
     val slowTower = new MenuItem("Wizard - 25") {
           onAction = (e) =>
-            placingTower = 'W'
-            towerToggle = true
+            placingTower = Some('W')
     }
     val buffTower = new MenuItem("Totem  - 40") {
           onAction = (e) =>
-            placingTower = 'T'
-            towerToggle = true
+            placingTower = Some('T')
     }
     val removeConfirm: MenuItem = new MenuItem("Confirm") {
         onAction = (e) => {
-          if towerSelected then
-            selectedTower.getLocation.occupied = false
-            game.removeTower(selectedTower)
-            balanceBar.text = s"Balance: ${game.getBalance}"
-            towerSelected = false
-    }}
+          selectedTower match {
+            case Some(tower) => {
+              tower.getLocation.occupied = false
+              game.removeTower(tower)
+              selectedTower = None
+            }
+            case None =>
+              displayText.text = "Select a Tower!"
+          }
+        }
+    }
     val upgradeConfirm = new MenuItem("Confirm") {
         onAction = (e) =>
-          if towerSelected then
-            if selectedTower.getTowerType.values(selectedTower.getLevel) > game.getBalance then
-              displayText.text = "You don't have enough balance!"
-            else if towerSelected && selectedTower.getLevel >= 3 then
-              displayText.text = "This tower is at max level!"
-            else
-              game.upgradeTower(selectedTower)
-              balanceBar.text = s"Balance: ${game.getBalance}"
-              towerSelected = false
-          else
-            displayText.text = "Select a Tower!"
+          selectedTower match {
+            case Some(tower) => {
+               if tower.getData.values(tower.getLevel.toString) > game.getBalance then
+                displayText.text = "You don't have enough balance!"
+              else if tower.getLevel >= 3 then
+                displayText.text = "This tower is at max level!"
+              else
+                game.upgradeTower(tower)
+                selectedTower = None
+            }
+            case None =>
+              displayText.text = "Select a Tower!"
+          }
     }
     val upgradeTower = new MenuButton("Upgrade Tower") {
       prefWidth = 120
@@ -251,17 +256,20 @@ object Main extends JFXApp3:
       }
     val infoButton = new Button("Info") {
       prefWidth = 120
-
       onAction = (e) => {
-        if towerSelected then
-         val desc = selectedTower.getDescription
-          new Alert(AlertType.Information) {
-            title = "Description"
-            headerText = None
-            graphic = null
-            contentText = desc
-          }.show()
+        selectedTower match {
+          case Some(tower) =>
+            val desc = tower.getDescription
+            new Alert(AlertType.Information) {
+              title = "Description"
+              headerText = None
+              graphic = null
+              contentText = desc
+            }.show()
+          case None =>
+            displayText.text = "Select a Tower!"
       }
+    }
     }
     val roundButton = new Button("Start Game") {
       prefWidth = 120
@@ -272,7 +280,6 @@ object Main extends JFXApp3:
             game.currentProjectiles.clear()
             game.currentClouds.clear()
             game.nextRound()
-            roundBar.text = s"Round: ${game.getRound}"
             displayText.text = s"Round ${game.getRound} starting!"
           else displayText.text = "This Round isn't over yet!"
     }
@@ -292,8 +299,11 @@ object Main extends JFXApp3:
             new MenuItem("Exit") {
             onAction = e => sys.exit() },
             new MenuItem("Pause") {
-              onAction = e => pause = !pause
-              if pause then this.text = "Unpause" else this.text = "Pause" }
+              onAction = e =>
+                pause = !pause
+                if pause then displayText.text = "Game Paused!"
+                else resetText()
+           }
           )},
         roundBar,
         healthBar,
@@ -320,34 +330,38 @@ object Main extends JFXApp3:
          mouseY = e.getY
       }
       onMouseClicked = (e) => {
-        if towerToggle then
-          resetText()
-          displayText.text = s"$mouseX , $mouseY"
+        if placingTower.isDefined then
+          val towertypeChar = placingTower.getOrElse('A')
           val cell = helper.getCell(mouseX,mouseY,grid)
-          if cell.placeable
-            && !cell.occupied
-            && selectedTower.getTowerType.values(selectedTower.getLevel) <= game.getBalance then
-            game.placeTower(cell, placingTower)
+          if cell.placeable && !cell.occupied
+            && DataLoader.getTowerData(helper.getType(towertypeChar)
+            .getClass.getSimpleName.replace("$","")).values("1") <= game.getBalance then
+            game.placeTower(cell, towertypeChar)
             balanceBar.text = s"Balance: ${game.getBalance}"
             val tower = game.currentTowers.last
             cell.occupied = true
             displayText.text = s"Placed Tower!"
-            towerToggle = false
+            placingTower = None
+            selectedTower = Some(tower)
           else if cell.occupied then
             displayText.text = "This cell is occupied!"
-          else if selectedTower.getTowerType.values(selectedTower.getLevel) > game.getBalance then
+            placingTower = None
+          else if DataLoader.getTowerData(helper.getType(towertypeChar)
+            .getClass.getSimpleName.replace("$","")).values("1") > game.getBalance then
             displayText.text = "You don't have enough balance!"
-            towerToggle = false
+            placingTower = None
           else
             displayText.text = "This is not a placable cell!"
-        if helper.getCell(mouseX,mouseY,grid).occupied then
-          val cell = helper.getCell(mouseX,mouseY,grid)
-          selectedTower = game.currentTowers.filter(_.getLocation == cell).head
-          towerSelected = true
-        if towerSelected && !helper.getCell(mouseX,mouseY,grid).occupied then
-          towerSelected = false
+            placingTower = None
+        else
+          if helper.getCell(mouseX,mouseY,grid).occupied then
+            val cell = helper.getCell(mouseX,mouseY,grid)
+            selectedTower = game.currentTowers.find(_.getLocation == cell)
+          else
+            selectedTower = None
     }
     }
+
     val stage = new JFXApp3.PrimaryStage:
       title = "Monster Invasion"
       scene = new Scene {
@@ -358,6 +372,7 @@ object Main extends JFXApp3:
           resizable = false
         }
       }
+
 
     def drawGrid() =
       for x <- 0 until (game.columns) do // x value
@@ -379,6 +394,7 @@ object Main extends JFXApp3:
       healthBar.text = s"Health: ${game.getHealth}"
       roundBar.text = s"Round: ${game.getRound}"
       balanceBar.text = s"Balance: ${game.getBalance}"
+
       if hasLost || hasWon then
         tick.stop()
         resultScreen()
@@ -390,11 +406,10 @@ object Main extends JFXApp3:
         gc.clearRect(0, 0, width, height)
         gc.drawImage(staticBackground, 0, 0)
         game.currentTowers.foreach { tower =>
-          if tower.towerRadar(tower, game.currentEnemies).nonEmpty then
-            val attacking = tower.towerRadar(tower, game.currentEnemies).last
+          if tower.towerRadar(game.currentEnemies).nonEmpty then
+            val attacking = tower.towerRadar(game.currentEnemies).last
             tower.getTowerType.attack(tower, attacking, game.currentProjectiles, a)
           tower.updateIdle(gc, a)
-
         }
         game.currentEnemies.filter(_.isAlive).foreach { enemy =>
           val (ex, ey) = enemy.getLoc
@@ -405,17 +420,16 @@ object Main extends JFXApp3:
           enemy.move(gc, a, slowness)
           if enemy.getCellpos(enemy.getLoc)._2.toInt > game.rows then
             game.takeDamage()
-            healthBar.text = s"Health: ${game.getHealth}"
             val idx = game.currentEnemies.map(e => e.getID).indexOf(enemy.getID)
             game.currentEnemies.remove(idx)
         }
         game.currentProjectiles.foreach { projectile =>
           val hits = game.currentEnemies.filter(e =>
             val (ex, ey) = e.getLoc
-            ex >= projectile.x - e.getType.hitradius &&
-              ex <= projectile.x + e.getType.hitradius &&
-              ey >= projectile.y - e.getType.hitradius &&
-              ey <= projectile.y + e.getType.hitradius && e.isAlive)
+            ex >= projectile.x - e.getType.hitRadius &&
+              ex <= projectile.x + e.getType.hitRadius &&
+              ey >= projectile.y - e.getType.hitRadius &&
+              ey <= projectile.y + e.getType.hitRadius && e.isAlive)
           if hits.nonEmpty then
             hits.foreach(e =>
               projectile.createCloud(projectile.x, projectile.y, game.currentClouds, a)
@@ -426,11 +440,14 @@ object Main extends JFXApp3:
           else
             projectile.update(gc)
         }
-        game.currentClouds.foreach(c => c.drawCloud(gc))
+        game.currentClouds.foreach(c => {
+          val enemiesToDamage = game.currentEnemies.filter( e => c.isInside(e))
+          enemiesToDamage.foreach(_.takeCloudDamage(c))
+          c.drawCloud(gc)
+        })
 
         if game.canSpawn(a) && game.roundEnemies.nonEmpty then
           roundButton.text = s"Next Round"
-          roundBar.text = s"Round: ${game.getRound}"
           val spawnedEnemy = game.roundEnemies.dequeue()
           spawningLeft = !spawningLeft
           if spawningLeft then
@@ -440,8 +457,12 @@ object Main extends JFXApp3:
         if helper.timer(a, textReset, lastReset) then
           resetText()
           lastReset = a
-        if towerSelected then
-          selectedTower.drawRadius(gc)
+
+        if selectedTower.isDefined then selectedTower match {
+          case Some(tower) =>
+            tower.drawRadius(gc)
+          case _ =>
+        }
       else
         game.currentTowers.foreach { tower =>
           tower.drawTower(gc)

@@ -1,0 +1,44 @@
+[
+    {
+      "typeName": "damageTower",
+      "baseRange": 2.5,
+      "baseCooldown": 1000000000,
+      "resizeConstant": 2.0,
+      "idleTotal": 4,
+      "drawAdjust": 0.0,
+      "description": "This is an Archer. The archer shoots arrows at the enemies. The archer has three levels.\n\n Level 1 - Cost 25\nLevel 2 - Cost: 50\nLevel 3 - Cost: 200 \n",
+      "values": {
+        "1": 25,
+        "2": 50,
+        "3": 200
+      }
+    },
+    {
+      "typeName": "slownessTower",
+      "baseRange": 2.3,
+      "baseCooldown": 10000000000,
+      "resizeConstant": 2.3,
+      "idleTotal": 8,
+      "drawAdjust": 12.0,
+      "description": "This is an Wizard. The wizard casts spells at enemies. The wizard has three levels. First level spells slow enemies and leveling up makes the spells cause damage.\n\n Level 1 - Cost 25\nLevel 2 - Cost: 50\nLevel 3 - Cost: 200 \n",
+      "values": {
+        "1": 25,
+        "2": 50,
+        "3": 200
+      }
+    },
+    {
+      "typeName": "buffTower",
+      "baseRange": 2.0,
+      "baseCooldown": 1000000000,
+      "resizeConstant": 2.5,
+      "idleTotal": 8,
+      "drawAdjust": -22.0,
+      "description": "This is an Totem. The totem buffs surrounding towers. The totem has three levels. The Totem buffs towers in a one block radius, leveling up the totem increases buff. Totems aren't stackable and if two totems are in proximity to a tower only the lower level totem will buff.\n\n Level 1 - Cost 40\nLevel 2 - Cost: 100\nLevel 3 - Cost: 300\n",
+      "values": {
+        "1": 40,
+        "2": 100,
+        "3": 200
+      }
+    }
+]

@@ -1,7 +1,7 @@
 package model
 import main.helper.cellSize
 import model.Cell
-import model.types.{arrow, attackType, buffTower, slownessTower, spell, towerType}
+import model.types.{TowerTypeData, arrow, attackType, buffTower, slownessTower, spell, towerType}
 import scalafx.animation.AnimationTimer
 import scalafx.scene.SnapshotParameters
 import scalafx.scene.canvas.GraphicsContext
@@ -10,17 +10,17 @@ import scalafx.scene.shape.{Circle, Rectangle}
 
 import scala.collection.mutable.Buffer
 
-class Tower(id: Int, towertype: towerType, coord: Cell, var level: Int = 1)
+class Tower(id: Int, towertype: towerType, stats: TowerTypeData, coord: Cell, var level: Int = 1)
 {
-  private var currentRange = this.towertype.baseRange
-  private var attackCooldown = this.towertype.baseCooldown
+  private var currentRange = this.stats.baseRange
+  private var attackCooldown = this.stats.baseCooldown
   private var lastShot = 0L
   private var idleTimer = 0
-  private var description = this.towertype.description
+  private var description = this.stats.description
   private var selected = false
   private var currentSprite = this.towertype.getIdleSprite(level)
   private var buffMultiplier = 0.0
-  private var spriteSize = currentSprite.width.toInt/this.towertype.idleTotal.toDouble
+  private var spriteSize = currentSprite.width.toInt/this.stats.idleTotal.toDouble
   val enemiesInReach = Buffer[Enemy]()
 
   def getLocation = this.coord
@@ -35,6 +35,7 @@ class Tower(id: Int, towertype: towerType, coord: Cell, var level: Int = 1)
   def getSpriteSize = this.spriteSize
   def getLevel = this.level
   def getBuffMult = this.buffMultiplier
+  def getData = this.stats
 
   def canFire(time: Long) =
     (time-lastShot) >= getCooldown
@@ -42,8 +43,8 @@ class Tower(id: Int, towertype: towerType, coord: Cell, var level: Int = 1)
   def buff(mult: Double) =
     this.lastShot = 0L
     this.buffMultiplier = mult
-    this.currentRange = this.currentRange + towertype.baseRange * this.buffMultiplier
-    this.attackCooldown = (this.attackCooldown - (this.towertype.baseCooldown * this.buffMultiplier)).toLong
+    this.currentRange = this.currentRange + stats.baseRange * this.buffMultiplier
+    this.attackCooldown = (this.attackCooldown - (this.stats.baseCooldown * this.buffMultiplier)).toLong
 
 
   def upgrade() =
@@ -51,18 +52,19 @@ class Tower(id: Int, towertype: towerType, coord: Cell, var level: Int = 1)
       this.level += 1
       this.lastShot = 0L
       this.currentSprite = this.towertype.getIdleSprite(level)
-      this.spriteSize = this.currentSprite.width.toInt/this.towertype.idleTotal.toDouble
-      this.currentRange = this.currentRange + towertype.baseRange * (level * 0.25)
-      this.attackCooldown = (this.attackCooldown - (this.towertype.baseCooldown * level * 0.12)).toLong
+      this.spriteSize = this.currentSprite.width.toInt/this.stats.idleTotal.toDouble
+      this.currentRange = this.currentRange + stats.baseRange * (level * 0.25)
+      this.attackCooldown = (this.attackCooldown - (this.stats.baseCooldown * level * 0.12)).toLong
+      println(currentRange)
 
   def drawRadius(gc: GraphicsContext) =
-    val squareradius = if this.towertype == buffTower then true else false
+    val squareradius = if this.stats == buffTower then true else false
     val centerX = this.getcenter._1
     val centerY = this.getcenter._2
     if squareradius then
       val range = new Rectangle {
-        width = getRange*cellSize+getRange*cellSize/2
-        height = getRange*cellSize+getRange*cellSize/2
+        width = getRange*cellSize+getRange*cellSize/2.0
+        height = getRange*cellSize+getRange*cellSize/2.0
         fill = Color.rgb(0,0,0,0.1)
       }
       val params = new SnapshotParameters()
@@ -83,8 +85,8 @@ class Tower(id: Int, towertype: towerType, coord: Cell, var level: Int = 1)
 
   def updateIdle(gc: GraphicsContext, a: Long) =
     val frameSize = this.getSpriteSize
-    val adjust = this.towertype.drawAdjust
-    val resize = this.towertype.resizeConstant
+    val adjust = this.stats.drawAdjust
+    val resize = this.stats.resizeConstant
     val offset = (frameSize * resize)/2.0
     val sx = idleTimer * frameSize
     // Doesn't move vertically
@@ -97,13 +99,13 @@ class Tower(id: Int, towertype: towerType, coord: Cell, var level: Int = 1)
     this.getcenter._2-offset + adjust,
       frameSize * resize,frameSize * resize )
     if a % 500 == 0 then
-      idleTimer = (idleTimer + 1) % this.towertype.idleTotal
+      idleTimer = (idleTimer + 1) % this.stats.idleTotal
   end updateIdle
 
   def drawTower(gc: GraphicsContext) =
     val frameSize = this.getSpriteSize
-    val adjust = this.towertype.drawAdjust
-    val resize = this.towertype.resizeConstant
+    val adjust = this.stats.drawAdjust
+    val resize = this.stats.resizeConstant
     val offset = (frameSize * resize)/2.0
 
     gc.drawImage(
@@ -114,9 +116,9 @@ class Tower(id: Int, towertype: towerType, coord: Cell, var level: Int = 1)
       this.getcenter._2-offset + adjust,
         frameSize * resize,frameSize * resize )
 
-  def towerRadar(tower: Tower, enemies: Buffer[Enemy]) =
-    val rangeSquared = math.pow(tower.getRange*cellSize,2.0)
-    val (tx, ty) = (tower.getLocation.getPixelPos._1, tower.getLocation.getPixelPos._2)
+  def towerRadar(enemies: Buffer[Enemy]) =
+    val rangeSquared = math.pow(this.getRange*cellSize,2.0)
+    val (tx, ty) = (this.getLocation.getPixelPos._1, this.getLocation.getPixelPos._2)
 
     val inReach = enemies.filter( e =>
         val (ex,ey) = e.getLoc
