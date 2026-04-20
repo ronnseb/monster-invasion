@@ -18,13 +18,12 @@ sealed trait attackType {
   def vx: Double
   def vy: Double
   val img: Image
-  val baseDamage = 20.0
+  val baseDamage = 15.0
+  val currentDamage = baseDamage
   val pX: Int
   val pY: Int
   def createCloud(x: Double, y: Double, clouds: Buffer[cloud], a: Long): Unit = {}
-
-
-  def getDamage = this.baseDamage
+  def getDamage = this.currentDamage
   def getAngle = math.toDegrees(math.atan2(vy,vx))+90 // Offset by 90 degrees due to arrow pointing upwards
   def update(gc: GraphicsContext) =
       gc.save()
@@ -36,23 +35,23 @@ sealed trait attackType {
       gc.restore()
 
 }
-case class arrow(var x: Double, var y: Double, vx: Double, vy: Double) extends attackType {
+case class arrow(var x: Double, var y: Double, vx: Double, vy: Double, level: Int, buff: Double) extends attackType {
 
-  val img = Image(FileInputStream("./sprites/towers/ArcherIdleF/arrow.png"))
+  val img = Image(FileInputStream("./sprites/towers/archer/arrow.png"))
   val pX = img.width.toInt * 2
   val pY = img.height.toInt * 2
-  private var currentDamage = this.baseDamage
+  override val currentDamage = this.baseDamage + this.baseDamage* level * 0.25 + this.baseDamage*buff 
 
 
 }
 
-case class spell(var x: Double, var y: Double, vx: Double, vy: Double) extends attackType {
+case class spell(var x: Double, var y: Double, vx: Double, vy: Double, level: Int, buff: Double) extends attackType {
 
-  val img = Image(FileInputStream("./sprites/towers/monk/greenSpell.png"))
+  val img = Image(FileInputStream("./sprites/towers/wizard/greenSpell.png"))
   val pX = img.width.toInt/12
   val pY = img.height.toInt/12
-  override val baseDamage: Double = 0.0
-  private var currentDamage = this.baseDamage
+  override val baseDamage: Double = 0.0 + (level-1)*10
+  override val currentDamage  = this.baseDamage + this.baseDamage* level * 0.25
 
   override def createCloud(x: Double, y: Double, clouds: Buffer[cloud], a: Long) =
     clouds += cloud(x,y,a)
@@ -63,7 +62,6 @@ case class cloud(x: Double,y: Double, time: Long) {
     val cloudRadius = 2
     val slowness = 0.6
     val activeTime = 10_000_000_000L
-    private var timer = 0
     val range = new Circle {
       radius = cloudRadius*cellSize
 
