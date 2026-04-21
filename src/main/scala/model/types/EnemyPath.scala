@@ -1,9 +1,10 @@
 package model.types
 
 import model.Cell
+import scalafx.scene.image.Image
 
-case class EnemyPath(xPos: Int, yPos: Int) extends Cell {
+case class EnemyPath(xPos: Int, yPos: Int, img: Image) extends Cell {
 
-  override val placeable: Boolean = false
+  override val isPlaceable: Boolean = false
   
 }

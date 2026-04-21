@@ -10,7 +10,7 @@ import scalafx.scene.shape.Rectangle
 import scalafx.geometry.Pos.{Center, CenterLeft}
 import scalafx.geometry.{Insets, Pos, Rectangle2D}
 import model.{Cell, Enemy, Tower}
-import model.types.{EnemyPath, Placable, damageTower, slownessTower}
+import model.types.{EnemyPath, Placeable, damageTower, slownessTower}
 import scalafx.scene.image.{Image, ImageView}
 import scalafx.animation.{AnimationTimer, KeyFrame, Timeline}
 import scalafx.scene.control.{Alert, Button, ButtonBar, Label, Menu, MenuBar, MenuButton, MenuItem, SeparatorMenuItem, TextArea, TextField, Tooltip}
@@ -26,6 +26,7 @@ import scalafx.scene.control.Alert.AlertType
 import scala.collection.mutable.Buffer
 import java.io.FileInputStream
 import scala.collection.mutable
+import scala.io.Source
 import scala.language.postfixOps
 import scala.reflect.ClassManifestFactory.Null
 import scala.util.{Random, boundary}
@@ -33,7 +34,7 @@ import scala.util.{Random, boundary}
 object Main extends JFXApp3:
 
   var game = new Game
-  val cellSize = game.cellSize
+  val cellSize = helper.cellSize
   val width = game.columns*cellSize
   val height = game.rows*cellSize
   var roundGoal = 0
@@ -81,6 +82,7 @@ object Main extends JFXApp3:
           graphic = null
           contentText = game.description
         }.show()
+        DataLoader.initEnemy()
       }
     }
     val exitButton = new Button("Exit") {
@@ -166,10 +168,9 @@ object Main extends JFXApp3:
   def startGame(): Unit =
     DataLoader.initTower()
     DataLoader.initEnemy()
+    DataLoader.initMap()
 
-    val grid = game.grid
-    game.fillGrid(grid)
-
+    val grid = DataLoader.getGrid
     var pause = false
     var towerSelected = false
     var spawningLeft = true
@@ -215,7 +216,7 @@ object Main extends JFXApp3:
         onAction = (e) => {
           selectedTower match {
             case Some(tower) => {
-              tower.getLocation.occupied = false
+              tower.getLocation.occupy()
               game.removeTower(tower)
               selectedTower = None
             }
@@ -333,17 +334,17 @@ object Main extends JFXApp3:
         if placingTower.isDefined then
           val towertypeChar = placingTower.getOrElse('A')
           val cell = helper.getCell(mouseX,mouseY,grid)
-          if cell.placeable && !cell.occupied
+          if cell.isPlaceable && !cell.isOccupied
             && DataLoader.getTowerData(helper.getType(towertypeChar)
             .getClass.getSimpleName.replace("$","")).values("1") <= game.getBalance then
             game.placeTower(cell, towertypeChar)
             balanceBar.text = s"Balance: ${game.getBalance}"
             val tower = game.currentTowers.last
-            cell.occupied = true
+            cell.occupy()
             displayText.text = s"Placed Tower!"
             placingTower = None
             selectedTower = Some(tower)
-          else if cell.occupied then
+          else if cell.isOccupied then
             displayText.text = "This cell is occupied!"
             placingTower = None
           else if DataLoader.getTowerData(helper.getType(towertypeChar)
@@ -354,7 +355,7 @@ object Main extends JFXApp3:
             displayText.text = "This is not a placable cell!"
             placingTower = None
         else
-          if helper.getCell(mouseX,mouseY,grid).occupied then
+          if helper.getCell(mouseX,mouseY,grid).isOccupied then
             val cell = helper.getCell(mouseX,mouseY,grid)
             selectedTower = game.currentTowers.find(_.getLocation == cell)
           else
@@ -375,16 +376,18 @@ object Main extends JFXApp3:
 
 
     def drawGrid() =
-      for x <- 0 until (game.columns) do // x value
-        for y <- 0 until (game.rows) do // y value
-          val cell: Cell = game.grid(x)(y)
-          val (xPixel,yPixel) = cell.getPixelPos
+//      for x <- 0 until (game.columns) do // x value
+//        for y <- 0 until (game.rows) do // y value
+//          val cell: Cell = game.grid(x)(y)
+          grid.flatten.foreach( cell =>
+            val (xPixel,yPixel) = cell.getPixelPos
+            val img = cell match {
+              case p: Placeable => p.img
+              case e: EnemyPath => e.img
+            }
 
-          val path = helper.findTile(game.map1(x)(y))
-          val img = helper.tileCache(path)
-
-          gc.drawImage(img, xPixel, yPixel, cellSize ,cellSize)
-      canvas.snapshot(null,null)
+            gc.drawImage(img, xPixel, yPixel, cellSize ,cellSize))
+          canvas.snapshot(null,null)
     end drawGrid
 
     val staticBackground = drawGrid()

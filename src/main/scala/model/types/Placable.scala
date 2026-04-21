@@ -3,8 +3,8 @@ package model.types
 import model.Cell
 import scalafx.scene.image.Image
 
-case class Placable(xPos: Int, yPos: Int) extends Cell {
+case class Placeable(xPos: Int, yPos: Int, img: Image) extends Cell {
 
-  override val placeable: Boolean = true
+  override val isPlaceable: Boolean = true
   
 }

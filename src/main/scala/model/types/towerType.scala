@@ -29,7 +29,6 @@ trait towerType {
   def getIdleSprite(level: Int): Image
   def attack(tower: Tower,enemy: Enemy, projectiles: Buffer[attackType],a: Long) = {}
   def buffTowers(towers: Buffer[Tower], level: Int, pos: Cell) = {}
-
 }
 
 object damageTower extends towerType {
@@ -39,7 +38,6 @@ object damageTower extends towerType {
     case 3 => new Image(FileInputStream("./sprites/towers/archer/Side_idle3.png"))
   }
   
-
   override def attack(tower: Tower,enemy: Enemy, projectiles: Buffer[attackType],a: Long) =
     if tower.canFire(a) then
       val dx = enemy.getLoc._1 - (tower.getcenter._1)

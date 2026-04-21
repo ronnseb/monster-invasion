@@ -20,8 +20,8 @@ sealed trait attackType {
   val img: Image
   val baseDamage = 15.0
   val currentDamage = baseDamage
-  val pX: Int
-  val pY: Int
+  val imgX: Int
+  val imgY: Int
   def createCloud(x: Double, y: Double, clouds: Buffer[cloud], a: Long): Unit = {}
   def getDamage = this.currentDamage
   def getAngle = math.toDegrees(math.atan2(vy,vx))+90 // Offset by 90 degrees due to arrow pointing upwards
@@ -31,15 +31,15 @@ sealed trait attackType {
       y += vy
       gc.translate(this.x,this.y)
       gc.rotate(this.getAngle)
-      gc.drawImage(this.img,0,0,this.pX,this.pY)
+      gc.drawImage(this.img,0,0,this.imgX,this.imgY)
       gc.restore()
 
 }
 case class arrow(var x: Double, var y: Double, vx: Double, vy: Double, level: Int, buff: Double) extends attackType {
 
   val img = Image(FileInputStream("./sprites/towers/archer/arrow.png"))
-  val pX = img.width.toInt * 2
-  val pY = img.height.toInt * 2
+  val imgX = img.width.toInt * 2
+  val imgY = img.height.toInt * 2
   override val currentDamage = this.baseDamage + this.baseDamage* level * 0.25 + this.baseDamage*buff
 
 
@@ -52,8 +52,8 @@ case class spell(var x: Double, var y: Double, vx: Double, vy: Double, level: In
     case 2 => Image(FileInputStream("./sprites/towers/wizard/purpleSpell.png"))
     case 3 => Image(FileInputStream("./sprites/towers/wizard/redSpell.png"))
   }
-  val pX = img.width.toInt/12
-  val pY = img.height.toInt/12
+  val imgX = img.width.toInt/12
+  val imgY = img.height.toInt/12
   override val baseDamage: Double = math.max(0.0,(level-2)*15.0)
   override val currentDamage  = this.baseDamage
 

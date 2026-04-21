@@ -16,11 +16,11 @@ class Tower(id: Int, towertype: towerType, stats: TowerTypeData, coord: Cell, va
   private var attackCooldown = this.stats.baseCooldown
   private var lastShot = 0L
   private var idleTimer = 0
-  private var description = this.stats.description
   private var selected = false
   private var currentSprite = this.towertype.getIdleSprite(level)
   private var buffMultiplier = 0.0
   private var spriteSize = currentSprite.width.toInt/this.stats.idleTotal.toDouble
+  val description = this.stats.description
   val enemiesInReach = Buffer[Enemy]()
 
   def getLocation = this.coord
@@ -58,23 +58,25 @@ class Tower(id: Int, towertype: towerType, stats: TowerTypeData, coord: Cell, va
       println(currentRange)
 
   def drawRadius(gc: GraphicsContext) =
-    val squareradius = if this.stats == buffTower then true else false
+    val squareradius = if this.stats.typeName == "buffTower" then true else false
     val centerX = this.getcenter._1
     val centerY = this.getcenter._2
     if squareradius then
+      val buffTowerRange = this.stats.baseRange
       val range = new Rectangle {
-        width = getRange*cellSize+getRange*cellSize/2.0
-        height = getRange*cellSize+getRange*cellSize/2.0
+        width = buffTowerRange*cellSize+getRange*cellSize/2.0
+        height = buffTowerRange*cellSize+getRange*cellSize/2.0
         fill = Color.rgb(0,0,0,0.1)
       }
       val params = new SnapshotParameters()
       params.fill = Color.Transparent
       val rangeImg = range.snapshot(params,null)
-      gc.drawImage(rangeImg,centerX-rangeImg.width.toInt/2,centerY-rangeImg.height.toInt/2)
+      gc.drawImage(
+        rangeImg,centerX-rangeImg.width.toInt/2,
+        centerY-rangeImg.height.toInt/2)
     else
       val range = new Circle {
         radius = getRange*cellSize
-
         fill = Color.rgb(0,0,0,0.1)
       }
       val params = new SnapshotParameters()
@@ -89,6 +91,7 @@ class Tower(id: Int, towertype: towerType, stats: TowerTypeData, coord: Cell, va
     val resize = this.stats.resizeConstant
     val offset = (frameSize * resize)/2.0
     val sx = idleTimer * frameSize
+    
     // Doesn't move vertically
     val sy = 0
     gc.drawImage(

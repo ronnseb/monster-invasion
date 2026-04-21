@@ -1,0 +1,31 @@
+
+{
+  "tiles": {
+    "A": {"path": "./sprites/map1/grassTile.png", "placeable": true},
+    "C": {"path": "./sprites/map1/leftRoad.png", "placeable": true},
+    "B": {"path": "./sprites/map1/roadTile.png", "placeable": false},
+    "D": {"path":"./sprites/map1/rightRoad.png", "placeable": true},
+    "E": {"path":"./sprites/map1/topRoad.png","placeable": true},
+    "F": {"path":"./sprites/map1/turnToLeftTop.png","placeable": true},
+    "G": {"path":"./sprites/map1/turnToRightTop.png","placeable": true},
+    "J": {"path":"./sprites/map1/bottomRoad.png","placeable": true},
+    "H": {"path":"./sprites/map1/turnBottom.png","placeable": false},
+    "T": {"path":"./sprites/map1/leftDot.png", "placeable": true}
+  },
+  "grid": [
+    "AAAAAAAAAACBBDAAAAAAAAAA",
+    "AAAAAAAAAACBBDAAAAAAAAAA",
+    "AAAAAAAAAACBBDAAAAAAAAAA",
+    "AAAAAAAAAACBBDAAAAAAAAAA",
+    "AAAAAAAAAACBBDAAAAAAAAAA",
+    "AAAAAAAAAACBBDAAAAAAAAAA",
+    "EEEEEEEEEEFBBGEEEEEETAAA",
+    "BBBBBBBBBBBBBBBBBBBBDAAA",
+    "BBBBBBBBBBBBBBBBBBBBDAAA",
+    "JJJJJJJJJJJJJJJJJHBBDAAA",
+    "AAAAAAAAAAAAAAAAACBBDAAA",
+    "AAAAAAAAAAAAAAAAACBBDAAA",
+    "AAAAAAAAAAAAAAAAACBBDAAA",
+    "AAAAAAAAAAAAAAAAACBBDAAA"
+  ]
+}
