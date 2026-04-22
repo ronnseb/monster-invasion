@@ -1,12 +1,14 @@
 package model
-import main.helper.cellSize
+import main.Helper.cellSize
 import model.Cell
 import model.types.{TowerTypeData, arrow, attackType, buffTower, slownessTower, spell, towerType}
 import scalafx.animation.AnimationTimer
 import scalafx.scene.SnapshotParameters
 import scalafx.scene.canvas.GraphicsContext
+import scalafx.scene.image.Image
 import scalafx.scene.paint.Color
 import scalafx.scene.shape.{Circle, Rectangle}
+import java.io.FileInputStream
 
 import scala.collection.mutable.Buffer
 
@@ -14,10 +16,9 @@ class Tower(id: Int, towertype: towerType, stats: TowerTypeData, coord: Cell, va
 {
   private var currentRange = this.stats.baseRange
   private var attackCooldown = this.stats.baseCooldown
-  private var lastShot = 0L
-  private var idleTimer = 0
-  private var selected = false
-  private var currentSprite = this.towertype.getIdleSprite(level)
+  private var currentSprite = Image(FileInputStream(this.stats.sprites(this.level.toString)))
+  private var lastShot = this.stats.lastShot
+  private var idleTimer = this.stats.idleTimer
   private var buffMultiplier = 0.0
   private var spriteSize = currentSprite.width.toInt/this.stats.idleTotal.toDouble
   val description = this.stats.description
@@ -51,10 +52,10 @@ class Tower(id: Int, towertype: towerType, stats: TowerTypeData, coord: Cell, va
     if this.level < 3 then
       this.level += 1
       this.lastShot = 0L
-      this.currentSprite = this.towertype.getIdleSprite(level)
+      this.currentSprite = Image(FileInputStream(this.stats.sprites(this.level.toString)))
       this.spriteSize = this.currentSprite.width.toInt/this.stats.idleTotal.toDouble
-      this.currentRange = this.currentRange + stats.baseRange * (level * 0.25)
-      this.attackCooldown = (this.attackCooldown - (this.stats.baseCooldown * level * 0.12)).toLong
+      this.currentRange = this.currentRange + stats.baseRange * (this.level * this.stats.rangeConstant)
+      this.attackCooldown = (this.attackCooldown - (this.stats.baseCooldown * level * this.stats.rangeConstant)).toLong
       println(currentRange)
 
   def drawRadius(gc: GraphicsContext) =
@@ -85,7 +86,7 @@ class Tower(id: Int, towertype: towerType, stats: TowerTypeData, coord: Cell, va
       gc.drawImage(rangeImg,centerX-rangeImg.width.toInt/2,centerY-rangeImg.height.toInt/2)
 
 
-  def updateIdle(gc: GraphicsContext, a: Long) =
+  def updateIdle(gc: GraphicsContext) =
     val frameSize = this.getSpriteSize
     val adjust = this.stats.drawAdjust
     val resize = this.stats.resizeConstant
@@ -101,7 +102,7 @@ class Tower(id: Int, towertype: towerType, stats: TowerTypeData, coord: Cell, va
     this.getcenter._1-offset,
     this.getcenter._2-offset + adjust,
       frameSize * resize,frameSize * resize )
-    if a % 500 == 0 then
+    if System.nanoTime() % 500 == 0 then
       idleTimer = (idleTimer + 1) % this.stats.idleTotal
   end updateIdle
 

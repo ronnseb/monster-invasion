@@ -1,6 +1,7 @@
 package main
 
 
+import main.Helper.cellSize
 import upickle.default.{Reader, read}
 
 import scala.io.Source
@@ -45,9 +46,12 @@ class Game {
   def getSpawnrate = Math.max(1000_000_000L, this.enemySpawnRate)
   def getRound = this.round
 
-  def placeTower(cell: Cell, c: Char) =
-    val towerType = helper.getType(c)
-    val data = DataLoader.getTowerData(towerType.getClass.getSimpleName.replace("$",""))
+
+//fix method
+  
+  def placeTower(cell: Cell, towertype: String) =
+    val towerType = Helper.getType(towertype)
+    val data = DataLoader.getTowerData(towertype)
     val tower = Tower(createUniqueID, towerType, data, cell)
     this.balance -= data.values("1")
     currentTowers += tower
@@ -86,18 +90,18 @@ class Game {
     val spawningCell = EnemyPath(Random.between(11,13), -1, img)
     currentEnemies += Enemy(createUniqueID, data, spawningCell)
 
-  def takeDamage() = this.health -= 5
+  def takeDamage(enemy: EnemyTypeData) = this.health -= enemy.damage
 
   def canSpawn(time: Long) =
-    (time-lastSpawned) >= getSpawnrate
+    (time-lastSpawned) >= this.getSpawnrate
 
   def increaseSpawnrate() =
-    this.enemySpawnRate = this.enemySpawnRate * 0.9.toLong
+    this.enemySpawnRate = this.enemySpawnRate * 0.95.toLong
     lastSpawned = 0L
 
   def nextRound() =
     this.round += 1
-    if round % 5 == 0 then balance += 100 else balance += 25
+//    if round % 5 == 0 then balance += 100 else balance += 25
     this.increaseSpawnrate()
     val slimes = (2.5 * this.round).toInt
     val kingSlimes = if round % 5 == 0 then round/5 else 0
@@ -108,48 +112,26 @@ class Game {
       roundEnemies.enqueue("kingSlime")
     for i <- 1 to ghosts do
       roundEnemies.enqueue("ghost")
-
-  //Map one values we transfer to tiles
-//  val placebleTiles   = Array('A','D','T','J','E','C','G','F')
-//  val topToMiddleRoad = Array('A','A','A','A','A','A','A','A','A','A','C','B','B','D','A','A','A','A','A','A','A','A','A','A') // In map one we use this six times
-//  val middleRoadTop   = Array('E','E','E','E','E','E','E','E','E','E','F','B','B','G','E','E','E','E','E','E','T','A','A','A') // Used once
-//  val middleRoad      = Array('B','B','B','B','B','B','B','B','B','B','B','B','B','B','B','B','B','B','B','B','D','A','A','A') // Used twice
-//  val middleRoadBottom= Array('J','J','J','J','J','J','J','J','J','J','J','J','J','J','J','J','J','H','B','B','D','A','A','A') // Used once
-//  val bottomToBottom  = Array('A','A','A','A','A','A','A','A','A','A','A','A','A','A','A','A','A','C','B','B','D','A','A','A') // Used four times
-//  val map1 = Array(
-//    topToMiddleRoad,
-//    topToMiddleRoad,
-//    topToMiddleRoad,
-//    topToMiddleRoad,
-//    topToMiddleRoad,
-//    topToMiddleRoad,
-//    middleRoadTop,
-//    middleRoad,
-//    middleRoad,
-//    middleRoadBottom,
-//    bottomToBottom,
-//    bottomToBottom,
-//    bottomToBottom,
-//    bottomToBottom).transpose
 }
 
 //Helper object with useful methods
-object helper:
+object Helper:
 
   //Constants
   val cellSize = 50.0
-  def getType(c: Char) = c match {
-    case 'A' => damageTower
-    case 'W' => slownessTower
-    case 'T' => buffTower
-  }
-  def timer(time: Long, timer: Long, lastTime: Long) =
-    (time-lastTime) >= timer
 
   def getCell(x: Double, y: Double, grid: Array[Array[Cell]]) =
       val column = (x/cellSize).toInt
       val row = (y/cellSize).toInt
       grid.flatten.filter( c => (c.xPos == column) && (c.yPos == row)).head
+
+  def getType(towertype: String) = towertype match {
+    case "damageTower" => damageTower
+    case "slownessTower" => slownessTower
+    case "buffTower" => buffTower
+  }
+  def timer(time: Long, timer: Long, lastTime: Long) =
+    (time-lastTime) >= timer
 
 
 //Initialized the game at start
@@ -172,7 +154,7 @@ object DataLoader {
   def initEnemy() =
     val json = Source.fromFile("src/data/enemytype.json").mkString
     enemyDataMap = read[List[EnemyTypeData]](json).map( t => t.typeName -> t).toMap
-
+  /** Logic that reads map.json and fills grid variable */
   def initMap() = {
     val json = scala.io.Source.fromFile("src/data/map.json").mkString.trim
     val gameMap = read[GameMap](json)
@@ -192,4 +174,9 @@ object DataLoader {
     ).toArray
     grid = initGrid
 }
+  
+  def initGame() =
+    initTower()
+    initEnemy()
+    initMap()
 }

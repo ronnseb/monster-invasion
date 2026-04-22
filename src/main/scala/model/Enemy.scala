@@ -1,13 +1,13 @@
 package model
+import main.Helper.cellSize
 import model.Cell
 import model.types.*
 import scalafx.animation.AnimationTimer
 import scalafx.scene.canvas.GraphicsContext
 import scalafx.scene.image.Image
 import scalafx.scene.paint.Color
+
 import java.io.FileInputStream
-
-
 import scala.util.Random
 
 class Enemy(id: Int, enemytype: EnemyTypeData, start: Cell) {
@@ -20,16 +20,16 @@ class Enemy(id: Int, enemytype: EnemyTypeData, start: Cell) {
   private var currentHealth = this.enemytype.baseHealth
   private var goingDown = false
   
-  def getCellpos(loc: (Double, Double)) = ((loc._1/50.0),(loc._2/50.0))
+  def getCellpos(loc: (Double, Double)) = ((loc._1/cellSize),(loc._2/cellSize))
   def getID = this.id
   def getLoc = this.currentLocation
-  def getCenter = (getLoc._1+25.0, getLoc._2+25.0)
+  def getCenter = (getLoc._1+cellSize/2, getLoc._2+cellSize/2)
   
   // Method for cutting the sprite sheet with a timer from animationTimer
-  def animation(a: Long) =
+  def animation() =
     val sx = timer * this.spriteSize
     val sy = 0
-    if a % 600 == 0 then                                  // Every 50 ticks the a new part of the sheet is shown
+    if System.nanoTime() % 600 == 0 then                                  // Every 50 ticks the a new part of the sheet is shown
       timer = (timer + 1) % this.enemytype.animationTotal
     (sx,sy)
 
@@ -38,7 +38,7 @@ class Enemy(id: Int, enemytype: EnemyTypeData, start: Cell) {
 
   def move(gc: GraphicsContext, a: Long, slowed: Double): Unit = {
     drawHealthBar(gc)
-    val currentState = animation(a)
+    val currentState = animation()
     gc.drawImage(
       this.sprite,
       currentState._1, currentState._2,                           // Sprite sheet cut

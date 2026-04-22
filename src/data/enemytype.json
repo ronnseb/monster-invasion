@@ -5,7 +5,8 @@
       "baseSpeed": 2.0,
       "hitRadius": 9,
       "spritePath": "./sprites/enemies/ghost.png",
-      "animationTotal": 8
+      "animationTotal": 8,
+      "damage": 5
     },
     {
       "typeName": "kingSlime",
@@ -13,7 +14,8 @@
       "baseSpeed": 0.25,
       "hitRadius": 9,
       "spritePath": "./sprites/enemies/king_slime.png",
-      "animationTotal": 4
+      "animationTotal": 4,
+      "damage": 20
     },
     {
       "typeName": "slime",
@@ -21,6 +23,7 @@
       "baseSpeed": 0.5,
       "hitRadius": 9,
       "spritePath": "./sprites/enemies/slime.png",
-      "animationTotal": 4
+      "animationTotal": 4,
+      "damage": 5
     }
 ]

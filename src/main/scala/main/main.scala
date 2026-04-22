@@ -34,7 +34,7 @@ import scala.util.{Random, boundary}
 object Main extends JFXApp3:
 
   var game = new Game
-  val cellSize = helper.cellSize
+  val cellSize = Helper.cellSize
   val width = game.columns*cellSize
   val height = game.rows*cellSize
   var roundGoal = 0
@@ -82,7 +82,6 @@ object Main extends JFXApp3:
           graphic = null
           contentText = game.description
         }.show()
-        DataLoader.initEnemy()
       }
     }
     val exitButton = new Button("Exit") {
@@ -135,8 +134,8 @@ object Main extends JFXApp3:
     }
     val topText = new Text {
       text =
-        if hasLost then s"You lost! You survived ${game.getRound} rounds"
-        else s"Congratulations, You Won! You survived ${game.getRound-1} rounds"
+        if hasLost then s"You lost! You survived ${game.getRound-1} rounds"
+        else s"Congratulations, You Won! You survived ${game.getRound} rounds"
       font = new Font("System",35)
       fill = Color.White
       stroke = Color.Black
@@ -166,9 +165,7 @@ object Main extends JFXApp3:
 
 
   def startGame(): Unit =
-    DataLoader.initTower()
-    DataLoader.initEnemy()
-    DataLoader.initMap()
+    DataLoader.initGame()
 
     val grid = DataLoader.getGrid
     var pause = false
@@ -179,7 +176,7 @@ object Main extends JFXApp3:
     val textReset = 9000_000_000L
     var lastReset = 0L
     var selectedTower: Option[Tower] = None
-    var placingTower: Option[Char] = None
+    var placingTower: Option[String] = None
 
     val canvas = new Canvas(width, height)
     val gc = canvas.graphicsContext2D
@@ -202,21 +199,21 @@ object Main extends JFXApp3:
 
     val attackTower = new MenuItem("Archer - 25") {
           onAction = (e) =>
-            placingTower = Some('A')
+            placingTower = Some("damageTower")
     }
     val slowTower = new MenuItem("Wizard - 25") {
           onAction = (e) =>
-            placingTower = Some('W')
+            placingTower = Some("slownessTower")
     }
     val buffTower = new MenuItem("Totem  - 40") {
           onAction = (e) =>
-            placingTower = Some('T')
+            placingTower = Some("buffTower")
     }
     val removeConfirm: MenuItem = new MenuItem("Confirm") {
         onAction = (e) => {
           selectedTower match {
             case Some(tower) => {
-              tower.getLocation.occupy()
+              tower.getLocation.unOccupy()
               game.removeTower(tower)
               selectedTower = None
             }
@@ -332,12 +329,12 @@ object Main extends JFXApp3:
       }
       onMouseClicked = (e) => {
         if placingTower.isDefined then
-          val towertypeChar = placingTower.getOrElse('A')
-          val cell = helper.getCell(mouseX,mouseY,grid)
+          val towertype = placingTower.getOrElse("damageTower")
+          val cell = Helper.getCell(mouseX,mouseY,grid)
           if cell.isPlaceable && !cell.isOccupied
-            && DataLoader.getTowerData(helper.getType(towertypeChar)
+            && DataLoader.getTowerData(Helper.getType(towertype)
             .getClass.getSimpleName.replace("$","")).values("1") <= game.getBalance then
-            game.placeTower(cell, towertypeChar)
+            game.placeTower(cell, towertype)
             balanceBar.text = s"Balance: ${game.getBalance}"
             val tower = game.currentTowers.last
             cell.occupy()
@@ -347,7 +344,7 @@ object Main extends JFXApp3:
           else if cell.isOccupied then
             displayText.text = "This cell is occupied!"
             placingTower = None
-          else if DataLoader.getTowerData(helper.getType(towertypeChar)
+          else if DataLoader.getTowerData(Helper.getType(towertype)
             .getClass.getSimpleName.replace("$","")).values("1") > game.getBalance then
             displayText.text = "You don't have enough balance!"
             placingTower = None
@@ -355,8 +352,8 @@ object Main extends JFXApp3:
             displayText.text = "This is not a placable cell!"
             placingTower = None
         else
-          if helper.getCell(mouseX,mouseY,grid).isOccupied then
-            val cell = helper.getCell(mouseX,mouseY,grid)
+          if Helper.getCell(mouseX,mouseY,grid).isOccupied then
+            val cell = Helper.getCell(mouseX,mouseY,grid)
             selectedTower = game.currentTowers.find(_.getLocation == cell)
           else
             selectedTower = None
@@ -401,10 +398,11 @@ object Main extends JFXApp3:
       if hasLost || hasWon then
         tick.stop()
         resultScreen()
-      if game.getRound == roundGoal && game.currentEnemies.forall(!_.isAlive) then
+      if game.getRound == roundGoal && game.currentEnemies.forall(!_.isAlive) && game.roundEnemies.isEmpty then
         hasWon = true
       if game.getHealth <= 0 then
         hasLost = true
+
       if !pause && (!hasLost || !hasWon) then
         gc.clearRect(0, 0, width, height)
         gc.drawImage(staticBackground, 0, 0)
@@ -412,7 +410,7 @@ object Main extends JFXApp3:
           if tower.towerRadar(game.currentEnemies).nonEmpty then
             val attacking = tower.towerRadar(game.currentEnemies).last
             tower.getTowerType.attack(tower, attacking, game.currentProjectiles, a)
-          tower.updateIdle(gc, a)
+          tower.updateIdle(gc)
         }
         game.currentEnemies.filter(_.isAlive).foreach { enemy =>
           val (ex, ey) = enemy.getLoc
@@ -421,8 +419,9 @@ object Main extends JFXApp3:
             .sortBy(c => c.getSlowness)
             .map(_.getSlowness).headOption.getOrElse(1.0)
           enemy.move(gc, a, slowness)
+          
           if enemy.getCellpos(enemy.getLoc)._2.toInt > game.rows then
-            game.takeDamage()
+            game.takeDamage(enemy.getType)
             val idx = game.currentEnemies.map(e => e.getID).indexOf(enemy.getID)
             game.currentEnemies.remove(idx)
         }
@@ -457,7 +456,7 @@ object Main extends JFXApp3:
             game.spawnEnemyLeft(spawnedEnemy, a)
           else
             game.spawnEnemytop(spawnedEnemy, a)
-        if helper.timer(a, textReset, lastReset) then
+        if Helper.timer(a, textReset, lastReset) then
           resetText()
           lastReset = a
 

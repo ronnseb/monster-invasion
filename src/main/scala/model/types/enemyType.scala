@@ -6,6 +6,7 @@ case class EnemyTypeData(
   baseSpeed: Double,
   hitRadius: Int,
   spritePath: String,
-  animationTotal: Int
+  animationTotal: Int,
+  damage: Int
 ) derives upickle.default.ReadWriter
 

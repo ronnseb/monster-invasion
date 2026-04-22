@@ -1,6 +1,6 @@
 package model.types
 
-import main.helper.cellSize
+import main.Helper.cellSize
 import model.Enemy
 import scalafx.scene.SnapshotParameters
 import scalafx.scene.canvas.GraphicsContext
@@ -11,8 +11,7 @@ import scalafx.scene.shape.Circle
 import scala.collection.mutable.Buffer
 import java.io.FileInputStream
 
-sealed trait attackType {
-  
+trait attackType {
   var x: Double
   var y: Double
   def vx: Double
