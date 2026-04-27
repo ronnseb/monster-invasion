@@ -32,7 +32,7 @@ import scala.reflect.ClassManifestFactory.Null
 import scala.util.{Random, boundary}
 
 object Main extends JFXApp3:
-
+/** Variaes necessar */
   var game = new Game
   val cellSize = Helper.cellSize
   val width = game.columns*cellSize
@@ -40,7 +40,7 @@ object Main extends JFXApp3:
   var roundGoal = 0
   var hasLost = false
   var hasWon = false
-
+/** The starting screen where the user gets info about the game and sets round goal */
   def start() =
     val screen = new StackPane
     val background = new ImageView(new Image(FileInputStream("./sprites/startPic.png"))) {
@@ -332,8 +332,7 @@ object Main extends JFXApp3:
           val towertype = placingTower.getOrElse("damageTower")
           val cell = Helper.getCell(mouseX,mouseY,grid)
           if cell.isPlaceable && !cell.isOccupied
-            && DataLoader.getTowerData(Helper.getType(towertype)
-            .getClass.getSimpleName.replace("$","")).values("1") <= game.getBalance then
+            && DataLoader.getTowerData(towertype).values("1") <= game.getBalance then
             game.placeTower(cell, towertype)
             balanceBar.text = s"Balance: ${game.getBalance}"
             val tower = game.currentTowers.last
@@ -344,8 +343,7 @@ object Main extends JFXApp3:
           else if cell.isOccupied then
             displayText.text = "This cell is occupied!"
             placingTower = None
-          else if DataLoader.getTowerData(Helper.getType(towertype)
-            .getClass.getSimpleName.replace("$","")).values("1") > game.getBalance then
+          else if DataLoader.getTowerData(towertype).values("1") > game.getBalance then
             displayText.text = "You don't have enough balance!"
             placingTower = None
           else
@@ -408,7 +406,7 @@ object Main extends JFXApp3:
         gc.drawImage(staticBackground, 0, 0)
         game.currentTowers.foreach { tower =>
           if tower.towerRadar(game.currentEnemies).nonEmpty then
-            val attacking = tower.towerRadar(game.currentEnemies).last
+            val attacking = tower.towerRadar(game.currentEnemies).head
             tower.getTowerType.attack(tower, attacking, game.currentProjectiles, a)
           tower.updateIdle(gc)
         }
@@ -418,7 +416,8 @@ object Main extends JFXApp3:
             .filter(c => c.isInside(enemy))
             .sortBy(c => c.getSlowness)
             .map(_.getSlowness).headOption.getOrElse(1.0)
-          enemy.move(gc, a, slowness)
+          enemy.move(slowness)
+          enemy.drawTower(gc)
           
           if enemy.getCellpos(enemy.getLoc)._2.toInt > game.rows then
             game.takeDamage(enemy.getType)
@@ -455,7 +454,7 @@ object Main extends JFXApp3:
           if spawningLeft then
             game.spawnEnemyLeft(spawnedEnemy, a)
           else
-            game.spawnEnemytop(spawnedEnemy, a)
+            game.spawnEnemyTop(spawnedEnemy, a)
         if Helper.timer(a, textReset, lastReset) then
           resetText()
           lastReset = a

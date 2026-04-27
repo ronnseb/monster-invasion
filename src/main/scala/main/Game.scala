@@ -21,6 +21,8 @@ import java.io.FileInputStream
 import scala.collection.mutable
 import scala.collection.mutable.{Buffer, Queue}
 
+/** Game class that holds the information as the game is played */
+
 class Game {
 
   val description = s"Welcome to Monster Invasion Tower Defense\n\n"+
@@ -37,7 +39,7 @@ class Game {
   val roundEnemies = Queue[String]()
   private var enemySpawnRate = 2000_000_000L
   private var lastSpawned = 0L
-  private var balance = 1000
+  private var balance = 100
   private var health = 100
   private var round = 0
 
@@ -47,8 +49,7 @@ class Game {
   def getRound = this.round
 
 
-//fix method
-  
+
   def placeTower(cell: Cell, towertype: String) =
     val towerType = Helper.getType(towertype)
     val data = DataLoader.getTowerData(towertype)
@@ -56,7 +57,8 @@ class Game {
     this.balance -= data.values("1")
     currentTowers += tower
     towerType.buffTowers(currentTowers, 1, cell)
-    println(tower.getRange)
+//    currentTowers.foreach(t =>
+//      println(s"${t.getData.typeName} ${t.getRange}"))
     
   def removeTower(tower: Tower) =
     this.balance += tower.getData.values("1")/2
@@ -83,7 +85,7 @@ class Game {
     val spawningCell = EnemyPath(-1, Random.between(7,9), img)
     currentEnemies += Enemy(createUniqueID, data, spawningCell)
 
-  def spawnEnemytop(enemytype: String, time: Long) =
+  def spawnEnemyTop(enemytype: String, time: Long) =
     lastSpawned = time
     val data = DataLoader.getEnemyData(enemytype)
     val img = DataLoader.getTileAssets.head._2
@@ -101,7 +103,7 @@ class Game {
 
   def nextRound() =
     this.round += 1
-//    if round % 5 == 0 then balance += 100 else balance += 25
+    if round % 5 == 0 then balance += 100 else balance += 25
     this.increaseSpawnrate()
     val slimes = (2.5 * this.round).toInt
     val kingSlimes = if round % 5 == 0 then round/5 else 0
@@ -114,7 +116,7 @@ class Game {
       roundEnemies.enqueue("ghost")
 }
 
-//Helper object with useful methods
+/** Helper object with useful methods and constants */
 object Helper:
 
   //Constants
@@ -134,11 +136,11 @@ object Helper:
     (time-lastTime) >= timer
 
 
-//Initialized the game at start
+/**Object for initializing the grid,towers and enemies and reading data from the json files*/
 object DataLoader {
   private var towerDataMap: Map[String, TowerTypeData] = Map()
   private var enemyDataMap: Map[String, EnemyTypeData] = Map()
-  // The tiles are cached to improve performance
+  /** The tiles are cached to improve performance */
   private val tileAssets: mutable.Map[String, Image] = mutable.Map()
   private var grid: Array[Array[Cell]] = Array[Array[Cell]]()
 
@@ -148,15 +150,19 @@ object DataLoader {
   def getGrid = this.grid
 
   def initTower() =
-    val json = Source.fromFile("src/data/towertype.json").mkString
+    val source = Source.fromFile("src/data/towertype.json")
+    val json = try source.mkString finally source.close()
     towerDataMap = read[List[TowerTypeData]](json).map( t => t.typeName -> t).toMap
 
   def initEnemy() =
-    val json = Source.fromFile("src/data/enemytype.json").mkString
+    val source = Source.fromFile("src/data/enemytype.json")
+    val json = try source.mkString finally source.close()
     enemyDataMap = read[List[EnemyTypeData]](json).map( t => t.typeName -> t).toMap
+
   /** Logic that reads map.json and fills grid variable */
   def initMap() = {
-    val json = scala.io.Source.fromFile("src/data/map.json").mkString.trim
+    val source = scala.io.Source.fromFile("src/data/map.json")
+    val json = try source.mkString.trim finally source.close()
     val gameMap = read[GameMap](json)
     val initGrid = gameMap.grid.zipWithIndex.map( (row,y) =>
       row.zipWithIndex.map( (char, x) => {
@@ -174,7 +180,6 @@ object DataLoader {
     ).toArray
     grid = initGrid
 }
-  
   def initGame() =
     initTower()
     initEnemy()

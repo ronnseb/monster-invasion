@@ -1,13 +1,18 @@
 import main.Game
 import main.Helper
 import main.DataLoader
+import model.Tower
+import model.types.{Placeable, buffTower, damageTower}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
+import scalafx.scene.canvas.GraphicsContext
+import scalafx.scene.input.DataFormat.Image
 
+/** Unit test for the files and methods of the game  */
 class UnitTest extends AnyFlatSpec with Matchers{
 
 
-  "initMap" should "initilize a 14x24 grid with correct properties" in {
+  "initMap" should "initialize a 14x24 grid with correct properties" in {
   DataLoader.initMap()
   val grid = DataLoader.getGrid
 
@@ -21,17 +26,123 @@ class UnitTest extends AnyFlatSpec with Matchers{
   placable.isPlaceable shouldBe true
   }
 
-  "initTower" should "init correctly" in {
+  "initTower" should "initialize all the towertype stats" in {
   DataLoader.initTower()
 
   val data = DataLoader.getTowerData
   data.isEmpty shouldBe false
 
   val damageTowerData = data("damageTower")
-  damageTowerData.rangeConstant shouldBe 2.5
+  damageTowerData.baseRange shouldBe 2.5
 
+  val buffTowerData = data("buffTower")
+  buffTowerData.baseRange shouldBe 2.0
+  }
+
+  "initEnemy" should "initialize all the enemyType stats" in {
+    DataLoader.initEnemy()
+
+    val data = DataLoader.getEnemyData
+    data.isEmpty shouldBe false
+
+    val ghostData = data("ghost")
+    ghostData.baseHealth shouldBe 20.0
+
+    val kingSlimeData = data("kingSlime")
+    kingSlimeData.baseHealth shouldBe 200.0
+  }
+
+  "tower.upgrade" should "Update stats and sprite according to the upgrade constants" in {
+  DataLoader.initTower()
+  DataLoader.initMap()
+  val data = DataLoader.getTowerData("damageTower")
+  val tower = Tower(123, damageTower, data, Placeable(0,0, DataLoader.getTileAssets.head._2),1)
+
+  /** Without upgrading*/
+  tower.getRange shouldBe data.baseRange
+
+  /** Upgrading tower to level 2*/
+  tower.upgrade()
+  tower.getRange shouldBe data.baseRange + (2 * data.rangeConstant)
+
+  /** Upgrading tower level 3 should now follow the logic in the upgrade method*/
+  val levelTwoRange = tower.getRange
+  tower.upgrade()
+  tower.getRange shouldBe levelTwoRange + (3 * data.rangeConstant)
 
   }
+  "placeTower" should "place a tower at the given position with correct stats and add it to currentTowers" in {
+  val game = new Game
+  DataLoader.initGame()
+  game.currentTowers.isEmpty shouldBe true
+
+  /** We set this a damagetower at pos (0.0) which is an A on the map grid */
+  val img = DataLoader.getTileAssets("A")
+
+  game.placeTower(Placeable(0,0, img),"damageTower") //
+  game.currentTowers.isEmpty shouldBe false
+
+  val damagetower = game.currentTowers.head
+  damagetower.getLocation shouldBe Placeable(0,0,img)
+
+  damagetower.getTowerType shouldBe damageTower
+  }
+
+
+  "buff" should "buff a towers stats and attack if a buffTower is in proximity to another tower" in {
+  val game = new Game
+  DataLoader.initGame()
+
+  val Tileimg = DataLoader.getTileAssets("A")
+  game.placeTower(Placeable(0,0, Tileimg),"damageTower")
+  game.spawnEnemyLeft("slime", 0L)
+  val damagetower = game.currentTowers.head
+  val enemyOnMap = game.currentEnemies.head
+
+  /** Fires projectile at enemy */
+  damagetower.getTowerType.attack(damagetower, enemyOnMap, game.currentProjectiles, damagetower.getCooldown)
+  val oldProjectile = game.currentProjectiles.head
+  val oldRange = damagetower.getRange
+
+  oldProjectile.currentDamage shouldBe oldProjectile.currentDamage
+  oldRange shouldBe damagetower.getData.baseRange
+
+  /** Placing a bufftower next to the damagetower, the bufftower is the last on in the currentTowers buffer */
+  game.placeTower(Placeable(1,0, Tileimg),"buffTower")
+  val buffTower = game.currentTowers.last
+
+  /**Another projectile*/
+  damagetower.getTowerType.attack(damagetower, enemyOnMap, game.currentProjectiles, damagetower.getCooldown)
+
+  val buffedProjectile = game.currentProjectiles.last
+  val buffedRange = damagetower.getRange
+  val buffApplied = buffTower.getTowerType.buffToTowers
+  /** The buffs should be applied */
+  buffedProjectile.currentDamage shouldBe oldProjectile.currentDamage + buffedProjectile.baseDamage * buffApplied
+  damagetower.getBuffMult shouldBe buffApplied
+  buffedRange shouldBe oldRange + oldRange* buffApplied
+  }
+
+  "enemy.move" should "should move right if goingleft is false" in {
+  DataLoader.initGame()
+  val game = new Game
+  val oldHealth = game.getHealth
+
+  val rows = DataLoader.getGrid.length
+
+  game.spawnEnemyLeft("slime", 0L)
+  game.spawnEnemyTop("slime", 0L)
+
+  val leftEnemy = game.currentEnemies.head
+  val topEnemy = game.currentEnemies.last
+
+  while leftEnemy.getCellpos(leftEnemy.getLoc)._2 <= rows do
+    leftEnemy.move(1.0)
+
+  leftEnemy.isAlive shouldBe false
+  }
+
+
 
 
 }

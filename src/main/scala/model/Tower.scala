@@ -11,9 +11,14 @@ import scalafx.scene.shape.{Circle, Rectangle}
 import java.io.FileInputStream
 
 import scala.collection.mutable.Buffer
-
-class Tower(id: Int, towertype: towerType, stats: TowerTypeData, coord: Cell, var level: Int = 1)
-{
+/** Class for making a tower
+ * @param id a unique id out of all the current towers placed
+ * @param towertype the towertype that hold the unique methods
+ * @param stats the stats for the towertype
+ * @param coord the cell that the tower occupies
+ * @param level the current level of the tower
+ * */
+class Tower(id: Int, towertype: towerType, stats: TowerTypeData, coord: Cell, var level: Int = 1) {
   private var currentRange = this.stats.baseRange
   private var attackCooldown = this.stats.baseCooldown
   private var currentSprite = Image(FileInputStream(this.stats.sprites(this.level.toString)))
@@ -54,8 +59,8 @@ class Tower(id: Int, towertype: towerType, stats: TowerTypeData, coord: Cell, va
       this.lastShot = 0L
       this.currentSprite = Image(FileInputStream(this.stats.sprites(this.level.toString)))
       this.spriteSize = this.currentSprite.width.toInt/this.stats.idleTotal.toDouble
-      this.currentRange = this.currentRange + stats.baseRange * (this.level * this.stats.rangeConstant)
-      this.attackCooldown = (this.attackCooldown - (this.stats.baseCooldown * level * this.stats.rangeConstant)).toLong
+      this.currentRange = this.currentRange + (this.level * this.stats.rangeConstant)
+      this.attackCooldown = (this.attackCooldown - (level * this.stats.rangeConstant)).toLong
       println(currentRange)
 
   def drawRadius(gc: GraphicsContext) =

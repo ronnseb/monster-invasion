@@ -8,10 +8,22 @@ import java.io.FileInputStream
 import scala.collection.mutable
 import scala.collection.mutable.Buffer
 
-//scala docs
-//files
-//comments
-//Try catch file reading unit testing
+/** Class for initializing towertype stats
+ *
+ * @param typeName The name of the towertype
+ * @param baseRange The base range of the towertype
+ * @param baseCooldown The basecooldown of the towertype
+ * @param resizeConstant A rezize constant used when drawing the enemy
+ * @param idleTotal The amount of spritesheet parts
+ * @param drawAdjust A constant necessary to have the towers centered in cell
+ * @param description The description of the a towertype
+ * @param values The values of the towertype at different levels
+ * @param rangeConstant The range multiplier applied to the towers range according to the level
+ * @param buffMultiplier The multiplier applied to the tower stats if the tower is buffed
+ * @param lastShot Initliazes lastshot variable used in tower class
+ * @param idleTimer Initliazes idleTimer variable used in tower class
+ * @param sprites The sprite sheets of the different levels
+ * */
 
 case class TowerTypeData(
   typeName: String,
@@ -30,12 +42,13 @@ case class TowerTypeData(
   sprites: Map[String, String]
 ) derives upickle.default.ReadWriter
 
-
+/** Trait for towertypes and different towertype methods */
 trait towerType {
+  val buffToTowers = 0.0
   def attack(tower: Tower,enemy: Enemy, projectiles: Buffer[attackType],a: Long) = {}
   def buffTowers(towers: Buffer[Tower], level: Int, pos: Cell) = {}
 }
-
+/** damageTower object */
 object damageTower extends towerType {
   override def attack(tower: Tower,enemy: Enemy, projectiles: Buffer[attackType],a: Long) =
     if tower.canFire(a) then
@@ -48,6 +61,7 @@ object damageTower extends towerType {
       projectiles += arrow(tower.getcenter._1, tower.getcenter._2, vx, vy, tower.level, tower.getBuffMult)
 }
 
+/** slownessTower object */
 object slownessTower extends towerType {
   override def attack(tower: Tower,enemy: Enemy, projectiles: Buffer[attackType],a: Long) =
     if tower.canFire(a) then
@@ -60,7 +74,9 @@ object slownessTower extends towerType {
       projectiles += spell(tower.getcenter._1, tower.getcenter._2, vx, vy, tower.level, tower.getBuffMult)
 }
 
+/** buffTower object */
 object buffTower extends towerType {
+  override val buffToTowers: Double = 0.10
   override def buffTowers(towers: Buffer[Tower], level: Int, pos: Cell) =
     val data = DataLoader.getTowerData("buffTower")
     val range = data.baseRange 
@@ -70,7 +86,7 @@ object buffTower extends towerType {
 
       math.abs(bx-tx) <= range && math.abs(by-ty) <= range
     )
-    towersToBuff.foreach(_.buff(level*0.10))
+    towersToBuff.foreach(_.buff(level*buffToTowers))
 
 
 
