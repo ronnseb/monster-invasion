@@ -1,6 +1,6 @@
 package model.types
 
-/** Class for enemy stats and properties, data supplied from enemytype.json
+/** Class for enemy stats and properties, Used by uPickle to parse JSON map files.
  * @param typeName the name of the enemyType
  * @param baseHealth the base health of the enemy
  * @param baseSpeed the base speed of the enemy

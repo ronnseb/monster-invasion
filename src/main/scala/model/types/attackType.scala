@@ -1,15 +1,13 @@
 package model.types
-
 import main.Helper.cellSize
 import model.Enemy
 import scalafx.scene.SnapshotParameters
 import scalafx.scene.canvas.GraphicsContext
-import scalafx.scene.image.{Image, WritableImage}
+import scalafx.scene.image.Image
 import scalafx.scene.paint.Color
 import scalafx.scene.shape.Circle
-
-import scala.collection.mutable.Buffer
 import java.io.FileInputStream
+import scala.collection.mutable.Buffer
 
 /**
  * Base trait for all projectiles (Arrows, spells).
@@ -31,7 +29,6 @@ trait attackType {
   /** Creates a cloud on enemy collision, adds to cloud to game cloudbuffer */
   def createCloud(x: Double, y: Double, clouds: Buffer[cloud], a: Long): Unit = {}
 
-  /** The damage dealt to enemies*/
   def getDamage = this.currentDamage
 
   /** Calculates the rotatio, we offset by 90 degrees due to arrow pointing upwards */
@@ -79,7 +76,7 @@ case class spell(var x: Double, var y: Double, vx: Double, vy: Double, level: In
   val imgX = img.width.toInt/12
   val imgY = img.height.toInt/12
 
-  // The damage of the spell only starts at level 3
+  // The damage of the spell collision only starts at level 3
   override val baseDamage: Double = math.max(0.0,(level-2)*15.0 * buff)
   override val currentDamage  = this.baseDamage
 
@@ -102,10 +99,10 @@ case class cloud(x: Double,y: Double, time: Long, level: Int) {
     // Radius is increased every upgrade by a factor of 1.2
     val cloudRadius = 2 + (1 - level) * 0.2
 
-    // When a enemy enters a cloud their speed is slowed by a factor of 0.6
-    val slowness = 0.6
+    // When a enemy enters a cloud their speed is reduced by 40%
+    val slowness = 0.6 
 
-    // Base spell is active on the map for 10 seconds
+    // Base spell is active on the map for 10s , increasing by 2s every level
     val activeTime = 10_000_000_000L + (10_000_000_000L* (1-level) * 0.2)
     val range = new Circle {
       radius = cloudRadius*cellSize
@@ -129,7 +126,7 @@ case class cloud(x: Double,y: Double, time: Long, level: Int) {
       if isActive then gc.drawImage(img, x-r, y-r)
 
     /**
-     * Checks distance be
+     * Collision check using Euclidean distance formula squared
      * */
     def isInside(enemy: Enemy) =
       val dx = enemy.getLoc._1-x

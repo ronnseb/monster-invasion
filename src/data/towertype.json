@@ -49,7 +49,7 @@
     },
     {
       "typeName": "buffTower",
-      "baseRange": 2.0,
+      "baseRange": 2.1,
       "baseCooldown": 1000000000,
       "resizeConstant": 2.5,
       "idleTotal": 8,

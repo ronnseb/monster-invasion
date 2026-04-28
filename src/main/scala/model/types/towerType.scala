@@ -1,10 +1,6 @@
 package model.types
-
-import main.{DataLoader, Helper}
+import main.DataLoader
 import model.{Cell, Enemy, Tower}
-import scalafx.scene.image.Image
-
-import java.io.FileInputStream
 import scala.collection.mutable
 import scala.collection.mutable.Buffer
 
@@ -45,51 +41,74 @@ case class TowerTypeData(
 /** Trait for towertypes and different towertype methods */
 trait towerType {
   val buffToTowers = 0.0
+  val projectileSpeed = 12.0
+
   def attack(tower: Tower,enemy: Enemy, projectiles: Buffer[attackType],a: Long) = {}
   def buffTowers(towers: Buffer[Tower], level: Int, pos: Cell) = {}
 }
-/** damageTower object */
+
 object damageTower extends towerType {
-  /** Logic to check if a tower can fire, then add a projectile to the buffer */
-  override def attack(tower: Tower,enemy: Enemy, projectiles: Buffer[attackType],a: Long) =
+  
+  /**
+   * Checks if the tower can fire and calculates the trajectory
+   * Uses vector normalization to ensure consistent arrow speed regardless of distance
+   * */
+  override def attack(tower: Tower,enemy: Enemy, projectiles: Buffer[attackType], a: Long) =
     if tower.canFire(a) then
+
+      // Calculate the vector distance between the enemies location and the towers center
       val dx = enemy.getLoc._1 - (tower.getcenter._1)
       val dy = enemy.getLoc._2 - (tower.getcenter._2)
       val distance = Math.sqrt(dx*dx + dy*dy)
-      val vx = (dx / distance) * 12.0
-      val vy = (dy / distance) * 12.0
+
+      // Vector normalization and scale by the projectileSpeed
+      val vx = (dx / distance) * projectileSpeed
+      val vy = (dy / distance) * projectileSpeed
+
+      // Update the towers state and spawn projectile
       tower.updateLastShot(a)
       projectiles += arrow(tower.getcenter._1, tower.getcenter._2, vx, vy, tower.level, tower.getBuffMult)
 }
 
-/** slownessTower object */
+
 object slownessTower extends towerType {
+  
   override def attack(tower: Tower,enemy: Enemy, projectiles: Buffer[attackType],a: Long) =
     if tower.canFire(a) then
       val dx = enemy.getLoc._1 - (tower.getcenter._1)
       val dy = enemy.getLoc._2 - (tower.getcenter._2)
       val distance = Math.sqrt(dx*dx + dy*dy)
-      val vx = (dx / distance) * 12.0
-      val vy = (dy / distance) * 12.0
+      
+      val vx = (dx / distance) * projectileSpeed
+      val vy = (dy / distance) * projectileSpeed
+      
       tower.updateLastShot(a)
+      // A slownessTower shoots a spell
       projectiles += spell(tower.getcenter._1, tower.getcenter._2, vx, vy, tower.level, tower.getBuffMult)
 }
 
-/** buffTower object */
 object buffTower extends towerType {
+  
   /** The base buff applied to the towers in range */
   override val buffToTowers: Double = 0.10
-   /** Buffs the towers  in the bufftowers range, the buff multiplier is increased with the bufftowers level */
+  
+   /** 
+    *  Buffs the towers in the bufftowers range,
+    *  the buff multiplier is increased with the bufftowers level
+    *  */
   override def buffTowers(towers: Buffer[Tower], level: Int, pos: Cell) =
     val data = DataLoader.getTowerData("buffTower")
-    val range = data.baseRange 
+    val range = data.baseRange * level
+    
+    // Filters the towers to find those in correct square radius
     val towersToBuff = towers.filter( tower =>
+      
       val (bx,by) = (pos.xPos,pos.yPos)
       val (tx,ty) = (tower.getLocation.xPos,tower.getLocation.yPos)
 
       math.abs(bx-tx) <= range && math.abs(by-ty) <= range
     )
-    towersToBuff.foreach(_.buff(level*buffToTowers))
+    towersToBuff.foreach(_.buff(level * buffToTowers))
 
 
 
