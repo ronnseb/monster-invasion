@@ -2,7 +2,7 @@ import main.Game
 import main.Helper
 import main.DataLoader
 import model.Tower
-import model.types.{Placeable, buffTower, damageTower}
+import model.types.{Placeable, BuffTower, DamageTower}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 import scalafx.scene.canvas.GraphicsContext
@@ -19,10 +19,10 @@ class UnitTest extends AnyFlatSpec with Matchers{
   grid.length shouldBe 14      // Rows
   grid.head.length shouldBe 24 // Columns
 
-  val enemypath = grid(7)(18)  // Assuming Cell at x=7 and y=18 is a road/enemypath tile
+  val enemypath = grid(7)(18)  //  Cell at x=7 and y=18 is a road/enemypath tile
   enemypath.isPlaceable shouldBe false
 
-  val placable = grid(0)(0)    // Assuming Cell at x=0 and y=0 is a grass/placable tile
+  val placable = grid(0)(0)    //  Cell at x=0 and y=0 is a grass/placable tile
   placable.isPlaceable shouldBe true
   }
 
@@ -56,7 +56,7 @@ class UnitTest extends AnyFlatSpec with Matchers{
   DataLoader.initTower()
   DataLoader.initMap()
   val data = DataLoader.getTowerData("damageTower")
-  val tower = Tower(123, damageTower, data, Placeable(0,0, DataLoader.getTileAssets.head._2),1)
+  val tower = Tower(123, DamageTower, data, Placeable(0,0, DataLoader.getTileAssets.head._2),1)
 
   /** Without upgrading*/
   tower.getRange shouldBe data.baseRange
@@ -71,10 +71,12 @@ class UnitTest extends AnyFlatSpec with Matchers{
   tower.getRange shouldBe levelTwoRange + (3 * data.rangeConstant)
 
   }
-  "placeTower" should "place a tower at the given position with correct stats and add it to currentTowers" in {
+
+  "placeTower" should "place a tower at the given position with correct stats, add it to currentTowers and decrease balance" in {
   val game = new Game
   DataLoader.initGame()
   game.currentTowers.isEmpty shouldBe true
+  val prePlaceBalance = game.getBalance
 
   /** We set this a damagetower at pos (0.0) which is an A on the map grid */
   val img = DataLoader.getTileAssets("A")
@@ -85,7 +87,9 @@ class UnitTest extends AnyFlatSpec with Matchers{
   val damagetower = game.currentTowers.head
   damagetower.getLocation shouldBe Placeable(0,0,img)
 
-  damagetower.getTowerType shouldBe damageTower
+  damagetower.getTowerType shouldBe DamageTower
+
+  game.getBalance < prePlaceBalance shouldBe true
   }
 
 
@@ -117,29 +121,50 @@ class UnitTest extends AnyFlatSpec with Matchers{
   val buffedProjectile = game.currentProjectiles.last
   val buffedRange = damagetower.getRange
   val buffApplied = buffTower.getTowerType.buffToTowers
+
   /** The buffs should be applied */
   buffedProjectile.currentDamage shouldBe oldProjectile.currentDamage + buffedProjectile.baseDamage * buffApplied
   damagetower.getBuffMult shouldBe buffApplied
   buffedRange shouldBe oldRange + oldRange* buffApplied
   }
 
-  "enemy.move" should "should move right if goingleft is false" in {
+  "enemy.move" should "should move in the correct direction and make it to the goal (y <= gameRows) " in {
   DataLoader.initGame()
   val game = new Game
   val oldHealth = game.getHealth
 
   val rows = DataLoader.getGrid.length
 
+  /** Creating two enemies */
   game.spawnEnemyLeft("slime", 0L)
   game.spawnEnemyTop("slime", 0L)
 
   val leftEnemy = game.currentEnemies.head
+  val leftEnemyPreMove = leftEnemy.getLoc
+
   val topEnemy = game.currentEnemies.last
+  val topEnemyPreMove = topEnemy.getLoc
+
+  /** When left enemy has moved once its x value should be higher but the y should remain unchanged */
+  leftEnemy.move(1.0)
+  leftEnemy.getLoc._1 > leftEnemyPreMove._1 shouldBe true
+  leftEnemy.getLoc._2 == leftEnemyPreMove._2 shouldBe true
+
+  /** When top enemy has moved once its x value should remain the same but the y should increase */
+  topEnemy.move(1.0)
+  topEnemy.getLoc._1 == topEnemyPreMove._1 shouldBe true
+  topEnemy.getLoc._2 == topEnemyPreMove._2 shouldBe false
+
 
   while leftEnemy.getCellpos(leftEnemy.getLoc)._2 <= rows do
     leftEnemy.move(1.0)
 
-  leftEnemy.isAlive shouldBe false
+  while topEnemy.getCellpos(topEnemy.getLoc)._2 <= rows do
+    topEnemy.move(1.0)
+
+  /** Should correctly make it to the goal */
+  leftEnemy.getCellpos(leftEnemy.getLoc)._2 >= rows shouldBe true
+  topEnemy.getCellpos(topEnemy.getLoc)._2 >= rows shouldBe true
   }
 
 

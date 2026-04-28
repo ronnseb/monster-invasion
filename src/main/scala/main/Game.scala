@@ -1,7 +1,7 @@
 package main
 import upickle.default.read
 import scala.io.Source
-import model.types.{EnemyPath, EnemyTypeData, Placeable, TowerTypeData, attackType, buffTower, cloud, damageTower, slownessTower}
+import model.types.{EnemyPath, EnemyTypeData, Placeable, TowerTypeData, AttackType, BuffTower, Cloud, DamageTower, SlownessTower}
 import model.{Cell, Enemy, GameMap, Tower}
 import scalafx.scene.image.Image
 import scalafx.scene.paint.Color.*
@@ -30,8 +30,8 @@ class Game {
   // Collection of all active objects in the game world
   val currentTowers = Buffer[Tower]()
   val currentEnemies = Buffer[Enemy]()
-  val currentProjectiles = Buffer[attackType]()
-  val currentClouds = Buffer[cloud]()
+  val currentProjectiles = Buffer[AttackType]()
+  val currentClouds = Buffer[Cloud]()
 
   // Wave management, queue of enemeies to be spawned this round
   val roundEnemies = Queue[String]()
@@ -145,10 +145,10 @@ object Helper:
 
   /** Method used to get the towertype from a string */
   def getType(towertype: String) = towertype match {
-    case "damageTower" => damageTower
-    case "slownessTower" => slownessTower
-    case "buffTower" => buffTower
-    case _ => damageTower
+    case "damageTower" => DamageTower
+    case "slownessTower" => SlownessTower
+    case "buffTower" => BuffTower
+    case _ => DamageTower
   }
   /** Method used in animation timer to check if something can be triggered */
   def timer(time: Long, timer: Long, lastTime: Long) =

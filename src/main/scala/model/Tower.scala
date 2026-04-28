@@ -1,6 +1,6 @@
 package model
 import main.Helper.cellSize
-import model.types.{TowerTypeData, towerType}
+import model.types.{TowerTypeData, TowerType}
 import scalafx.scene.SnapshotParameters
 import scalafx.scene.canvas.GraphicsContext
 import scalafx.scene.image.Image
@@ -19,7 +19,7 @@ import scala.collection.mutable.Buffer
  * @param coord the cell that the tower occupies
  * @param level the current level of the tower
  * */
-class Tower(id: Int, towertype: towerType, stats: TowerTypeData, coord: Cell, var level: Int = 1) {
+class Tower(id: Int, towertype: TowerType, stats: TowerTypeData, coord: Cell, var level: Int = 1) {
 
   // Instance specific stats that change via upgrades/buffs
   private var currentRange = this.stats.baseRange

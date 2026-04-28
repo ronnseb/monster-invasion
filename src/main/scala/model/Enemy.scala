@@ -86,10 +86,10 @@ class Enemy(id: Int, enemytype: EnemyTypeData, start: Cell) {
   def isAlive = this.getHealth > 0.0
   def getType = this.enemytype
 
-  def takeDamage(p: attackType) =
+  def takeDamage(p: AttackType) =
     this.currentHealth -= p.getDamage
   
-  def takeCloudDamage(c: cloud) =
+  def takeCloudDamage(c: Cloud) =
     this.currentHealth -= c.damage
 
   /** Draws a health bar above the enemy */

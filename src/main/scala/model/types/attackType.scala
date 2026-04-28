@@ -6,14 +6,16 @@ import scalafx.scene.canvas.GraphicsContext
 import scalafx.scene.image.Image
 import scalafx.scene.paint.Color
 import scalafx.scene.shape.Circle
+
 import java.io.FileInputStream
+import scala.collection.mutable
 import scala.collection.mutable.Buffer
 
 /**
  * Base trait for all projectiles (Arrows, spells).
  * Handles movement physics and canvas rendering
  * */
-trait attackType {
+trait AttackType {
   var x: Double
   var y: Double
   def vx: Double
@@ -26,12 +28,12 @@ trait attackType {
   val imgX: Int
   val imgY: Int
 
-  /** Creates a cloud on enemy collision, adds to cloud to game cloudbuffer */
-  def createCloud(x: Double, y: Double, clouds: Buffer[cloud], a: Long): Unit = {}
+  /** Creates a Cloud on enemy collision, adds to Cloud to game cloudbuffer */
+  def createCloud(x: Double, y: Double, clouds: Buffer[Cloud], a: Long): Unit
 
   def getDamage = this.currentDamage
 
-  /** Calculates the rotatio, we offset by 90 degrees due to arrow pointing upwards */
+  /** Calculates the rotatio, we offset by 90 degrees due to Arrow pointing upwards */
   def getAngle = math.toDegrees(math.atan2(vy,vx))+90
 
   /** Updates the postion of a projectile, and renders it on the canvas */
@@ -46,27 +48,30 @@ trait attackType {
 
 }
 /**
- * Represents an arrow projectile
+ * Represents an Arrow projectile
  * */
-case class arrow(var x: Double, var y: Double, vx: Double, vy: Double, level: Int, buff: Double) extends attackType {
+case class Arrow(var x: Double, var y: Double, vx: Double, vy: Double, level: Int, buff: Double) extends AttackType {
 
-  val img = Image(FileInputStream("./sprites/towers/archer/arrow.png"))
+  val img = Image(FileInputStream("./sprites/towers/archer/Arrow.png"))
   private val damageIncreaseConstant = 0.25
 
   // Raw sprite is scaled up to a factor of 2
   val imgX = img.width.toInt * 2
   val imgY = img.height.toInt * 2
 
-  // The damage of the arrow is determined by the basedamag, level and buff using damageIncreaseConstant
+  // The damage of the Arrow is determined by the basedamage, level and buff using damageIncreaseConstant
   override val currentDamage = this.baseDamage + this.baseDamage * level * damageIncreaseConstant + this.baseDamage * buff
+  
+  //This projectile doesn't create a cloud
+  override def createCloud(x: Double, y: Double, clouds: mutable.Buffer[Cloud], a: Long): Unit = {}
 }
 
 /**
- * Represents a spell projectile
+ * Represents a Spell projectile
  * */
-case class spell(var x: Double, var y: Double, vx: Double, vy: Double, level: Int, buff: Double) extends attackType {
+case class Spell(var x: Double, var y: Double, vx: Double, vy: Double, level: Int, buff: Double) extends AttackType {
 
-  // Selects sprite based on level of the spell
+  // Selects sprite based on level of the Spell
   val img = level match {
     case 1 => Image(FileInputStream("./sprites/towers/wizard/greenSpell.png"))
     case 2 => Image(FileInputStream("./sprites/towers/wizard/purpleSpell.png"))
@@ -76,22 +81,22 @@ case class spell(var x: Double, var y: Double, vx: Double, vy: Double, level: In
   val imgX = img.width.toInt/12
   val imgY = img.height.toInt/12
 
-  // The damage of the spell collision only starts at level 3
+  // The damage of the Spell collision only starts at level 3
   override val baseDamage: Double = math.max(0.0,(level-2)*15.0 * buff)
   override val currentDamage  = this.baseDamage
 
-  // A spell creates a cloud on collision
-  override def createCloud(x: Double, y: Double, clouds: Buffer[cloud], a: Long) =
-    clouds += cloud(x,y,a,level)
+  // A Spell creates a Cloud on collision
+  override def createCloud(x: Double, y: Double, clouds: Buffer[Cloud], a: Long) =
+    clouds += Cloud(x,y,a,level)
 
 }
 
 /**
- * Represents a cloud, created when a spell collides with an enemy.
+ * Represents a Cloud, created when a Spell collides with an enemy.
  * Causes damage and slowness to enemies
- * @param time the time of the cloud created
+ * @param time the time of the Cloud created
  * */
-case class cloud(x: Double,y: Double, time: Long, level: Int) {
+case class Cloud(x: Double,y: Double, time: Long, level: Int) {
 
     // Damage scaling lv 1: 0.0, lv 2 0.1, lv 3 0.3
     val damage = (level - 1) * 0.1
@@ -99,10 +104,10 @@ case class cloud(x: Double,y: Double, time: Long, level: Int) {
     // Radius is increased every upgrade by a factor of 1.2
     val cloudRadius = 2 + (1 - level) * 0.2
 
-    // When a enemy enters a cloud their speed is reduced by 40%
-    val slowness = 0.6 
+    // When a enemy enters a Cloud their speed is reduced by 40%
+    val slowness = 0.6
 
-    // Base spell is active on the map for 10s , increasing by 2s every level
+    // Base Spell is active on the map for 10s , increasing by 2s every level
     val activeTime = 10_000_000_000L + (10_000_000_000L* (1-level) * 0.2)
     val range = new Circle {
       radius = cloudRadius*cellSize

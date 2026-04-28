@@ -26,7 +26,7 @@ object Main extends JFXApp3:
   var roundGoal = 0
   var hasLost = false
   var hasWon = false
-  
+
 /** Startscreen is showed when main is run */
   def start() =
     StartScreen.start()
@@ -391,12 +391,12 @@ end Main
 
 /**
  * Start screen shows at start where the player choose roundlimit
- * Conatains infobutton, exit, playbutton
+ * Contains infobutton, exit, playbutton
  * */
 object StartScreen {
   def start() =
     val screen = new StackPane
-    val background = new ImageView(new Image(FileInputStream("./sprites/startPic.png"))) {
+    val background = new ImageView(new Image(FileInputStream("./src/data/startPic.png"))) {
       fitWidth = width/1.5
       fitHeight = height/1.5
     }
@@ -466,7 +466,7 @@ object StartScreen {
 object ResultScreen {
   def start() =
     val screen = new StackPane
-    val background = new ImageView(new Image(FileInputStream("./sprites/startPic.png"))) {
+    val background = new ImageView(new Image(FileInputStream("./src/data/startPic.png"))) {
       fitWidth = width/1.5
       fitHeight = height/1.5
     }
@@ -476,6 +476,7 @@ object ResultScreen {
       maxHeight = 18
       font = new Font("System", 11)
   }
+    // Button to play again, creates a new game and resets win/loss conditions
     val playAgainButton = new Button("Play Again") {
       prefWidth = 120
       prefHeight = 18
