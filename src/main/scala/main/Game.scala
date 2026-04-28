@@ -1,21 +1,14 @@
 package main
 
 
-import main.Helper.cellSize
 import upickle.default.{Reader, read}
 
 import scala.io.Source
-import model.types.{EnemyPath, EnemyTypeData, Placeable, TowerTypeData, arrow, attackType, buffTower, cloud, damageTower, slownessTower}
+import model.types.{EnemyPath, EnemyTypeData, Placeable, TowerTypeData, attackType, buffTower, cloud, damageTower, slownessTower}
 import model.{Cell, Enemy, GameMap, Tower}
-import scalafx.application.JFXApp3
-import scalafx.scene.Scene
-import scalafx.scene.image.{Image, WritableImage}
-import scalafx.scene.layout.Pane
+import scalafx.scene.image.Image
 import scalafx.scene.paint.Color.*
-import scalafx.scene.shape.Rectangle
 import upickle.default.ReadWriter.join
-
-import java.math
 import scala.util.Random
 import java.io.FileInputStream
 import scala.collection.mutable
@@ -49,7 +42,7 @@ class Game {
   def getRound = this.round
 
 
-
+  /** Places a tower at given cell */
   def placeTower(cell: Cell, towertype: String) =
     val towerType = Helper.getType(towertype)
     val data = DataLoader.getTowerData(towertype)
@@ -59,48 +52,54 @@ class Game {
     towerType.buffTowers(currentTowers, 1, cell)
 //    currentTowers.foreach(t =>
 //      println(s"${t.getData.typeName} ${t.getRange}"))
-    
+   /** Removes the selected tower, unoccupies the cell it was in */
   def removeTower(tower: Tower) =
     this.balance += tower.getData.values("1")/2
     tower.getLocation.unOccupy()
     val idx = this.currentTowers.map(_.getID).indexOf(tower.getID)
     this.currentTowers.remove(idx)
-
+  /** Upgrades the selected tower */
   def upgradeTower(tower: Tower) =
     if tower.getLevel < 3 && tower.getData.values((tower.getLevel+1).toString) <= this.balance then
       tower.upgrade()
       tower.getTowerType.buffTowers(currentTowers, tower.getLevel, tower.getLocation)
       this.balance -= tower.getData.values(tower.getLevel.toString)
-
+  /** Creates a unique id for a enemy or tower */
   def createUniqueID: Int =
     val id = Random.nextInt(100)
     val allID = currentTowers.map(_.getID) ++ currentEnemies.map(_.getID)
     if allID.contains(id) then createUniqueID
     else id
-
+  /** Spawns an enemy at the left of the map (x=-1) */
   def spawnEnemyLeft(enemytype: String, time: Long) =
     lastSpawned = time
     val data = DataLoader.getEnemyData(enemytype)
     val img = DataLoader.getTileAssets.head._2
     val spawningCell = EnemyPath(-1, Random.between(7,9), img)
     currentEnemies += Enemy(createUniqueID, data, spawningCell)
-
+  /** Spawns an enemy at the top of the map  (y=-1)*/
   def spawnEnemyTop(enemytype: String, time: Long) =
     lastSpawned = time
     val data = DataLoader.getEnemyData(enemytype)
     val img = DataLoader.getTileAssets.head._2
     val spawningCell = EnemyPath(Random.between(11,13), -1, img)
     currentEnemies += Enemy(createUniqueID, data, spawningCell)
-
+  /** Deals damage to the game health corresponding to the enemys damage variable */
   def takeDamage(enemy: EnemyTypeData) = this.health -= enemy.damage
-
+  /** */
   def canSpawn(time: Long) =
     (time-lastSpawned) >= this.getSpawnrate
-
+  /** Increases the enemy spawnrate, resets lastSpawned */
   def increaseSpawnrate() =
     this.enemySpawnRate = this.enemySpawnRate * 0.95.toLong
     lastSpawned = 0L
-
+  /** Advances the game to the next round, increases enemy spawnrate, fills the round enemy queue and adds balance.
+   * 
+   * Every fith round the player recieves 100, otherwise they recieve 25.
+   * Every round 2.5*round amount slimes spawn.
+   * Every fith round king slimes spawn, kingslime amount = round/5.
+   * Every thrid round (round/3)*2 slimes spawn.
+   * */
   def nextRound() =
     this.round += 1
     if round % 5 == 0 then balance += 100 else balance += 25
@@ -121,17 +120,19 @@ object Helper:
 
   //Constants
   val cellSize = 50.0
-
+  /** Method used to get the cell on the grid using mouse coordinates x,y. */
   def getCell(x: Double, y: Double, grid: Array[Array[Cell]]) =
       val column = (x/cellSize).toInt
       val row = (y/cellSize).toInt
       grid.flatten.filter( c => (c.xPos == column) && (c.yPos == row)).head
-
+  /** Method used to get the towertype from a string */
   def getType(towertype: String) = towertype match {
     case "damageTower" => damageTower
     case "slownessTower" => slownessTower
     case "buffTower" => buffTower
+    case _ => damageTower
   }
+  /** Method used in animation timer to  */
   def timer(time: Long, timer: Long, lastTime: Long) =
     (time-lastTime) >= timer
 
@@ -148,12 +149,12 @@ object DataLoader {
   def getEnemyData = this.enemyDataMap
   def getTileAssets = this.tileAssets
   def getGrid = this.grid
-
+  /** Logic that reads towertype.json and fills towerDataMap */
   def initTower() =
     val source = Source.fromFile("src/data/towertype.json")
     val json = try source.mkString finally source.close()
     towerDataMap = read[List[TowerTypeData]](json).map( t => t.typeName -> t).toMap
-
+  /** Logic that reads enemytype.json and fills enemyDataMap */
   def initEnemy() =
     val source = Source.fromFile("src/data/enemytype.json")
     val json = try source.mkString finally source.close()
@@ -179,7 +180,7 @@ object DataLoader {
     ).toArray
     ).toArray
     grid = initGrid
-}
+} /** Method to initialize all the game assets for tower, enemy and map json files */
   def initGame() =
     initTower()
     initEnemy()

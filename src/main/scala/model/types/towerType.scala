@@ -8,7 +8,7 @@ import java.io.FileInputStream
 import scala.collection.mutable
 import scala.collection.mutable.Buffer
 
-/** Class for initializing towertype stats
+/** Class for initializing towertype stats, data supplied from towetype.json
  *
  * @param typeName The name of the towertype
  * @param baseRange The base range of the towertype
@@ -50,6 +50,7 @@ trait towerType {
 }
 /** damageTower object */
 object damageTower extends towerType {
+  /** Logic to check if a tower can fire, then add a projectile to the buffer */
   override def attack(tower: Tower,enemy: Enemy, projectiles: Buffer[attackType],a: Long) =
     if tower.canFire(a) then
       val dx = enemy.getLoc._1 - (tower.getcenter._1)
@@ -76,7 +77,9 @@ object slownessTower extends towerType {
 
 /** buffTower object */
 object buffTower extends towerType {
+  /** The base buff applied to the towers in range */
   override val buffToTowers: Double = 0.10
+   /** Buffs the towers  in the bufftowers range, the buff multiplier is increased with the bufftowers level */
   override def buffTowers(towers: Buffer[Tower], level: Int, pos: Cell) =
     val data = DataLoader.getTowerData("buffTower")
     val range = data.baseRange 

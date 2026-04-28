@@ -32,7 +32,7 @@ import scala.reflect.ClassManifestFactory.Null
 import scala.util.{Random, boundary}
 
 object Main extends JFXApp3:
-/** Variaes necessar */
+/** Variables necessary */
   var game = new Game
   val cellSize = Helper.cellSize
   val width = game.columns*cellSize
@@ -106,6 +106,7 @@ object Main extends JFXApp3:
         }
       }
 
+/** Screen that displays the game result if the player reached the round goal*/
   def resultScreen() =
     val screen = new StackPane
     val background = new ImageView(new Image(FileInputStream("./sprites/startPic.png"))) {
@@ -163,7 +164,7 @@ object Main extends JFXApp3:
         }
       }
 
-
+/** Method for the game */
   def startGame(): Unit =
     DataLoader.initGame()
 
